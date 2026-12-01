@@ -1,8 +1,14 @@
 # Changelog
 
-## 0.1.38
+## 0.1.39
 
 - Add Gateway API helpers in `_gateway.tpl` (`apiVersion`, path match mapping, HTTPRoute naming, service `backendRef`).
+- Fail the render for the `ImplementationSpecific` path type and for unknown path types. Gateway API has no equivalent for `ImplementationSpecific`.
+- Add a hash to HTTPRoute names that exceed 63 characters, so long names that share a prefix stay unique.
+
+## 0.1.38
+
+- Add a namespaced `configmaps` rule (`create`, `get`, `list`, `patch`, `delete`) to the `rstudio-library.rbac` Role, so the Job Launcher Kubernetes plugin can mount inline files into session pods from a per-job ConfigMap.
 
 ## 0.1.37
 

@@ -7,22 +7,23 @@ gateway.networking.k8s.io/v1
 
 {{- /*
   Map Ingress pathType values to Gateway API HTTPPathMatch type values.
-  Takes the pathType string (e.g. Prefix, Exact, ImplementationSpecific).
+  Takes the pathType string. An empty value means Prefix.
+  Accepted: Prefix, PathPrefix, Exact, RegularExpression.
+  Gateway API has no ImplementationSpecific path type, so that value fails the render,
+  and so does any unknown value. A typo must not silently match different paths.
 */ -}}
 {{- define "rstudio-library.gateway.ingressPathTypeToGateway" -}}
 {{- $t := . | default "Prefix" | toString -}}
-{{- if eq $t "Prefix" -}}
+{{- if or (eq $t "Prefix") (eq $t "PathPrefix") -}}
 PathPrefix
 {{- else if eq $t "Exact" -}}
 Exact
-{{- else if eq $t "ImplementationSpecific" -}}
-ImplementationSpecific
-{{- else if eq $t "PathPrefix" -}}
-PathPrefix
 {{- else if eq $t "RegularExpression" -}}
 RegularExpression
+{{- else if eq $t "ImplementationSpecific" -}}
+{{- fail "gatewayApi path type \"ImplementationSpecific\" is not supported: Gateway API has no equivalent. Use Prefix, Exact, or RegularExpression." -}}
 {{- else -}}
-PathPrefix
+{{- fail (printf "unknown gatewayApi path type %q: use Prefix, PathPrefix, Exact, or RegularExpression" $t) -}}
 {{- end -}}
 {{- end -}}
 
@@ -50,11 +51,19 @@ value: {{ $path | quote }}
 {{- /*
   Kubernetes-safe HTTPRoute name from release fullname and host index (DNS-1123, max 63 chars).
   Takes a dict: "fullName" and "index" (int).
+  A name that fits is "<fullName>-gw-<index>". A longer name is shortened and gets
+  an 8-character hash of the whole fullName, so two long names that share a prefix stay unique.
 */ -}}
 {{- define "rstudio-library.gateway.httpRouteName" -}}
-{{- $fullName := .fullName -}}
+{{- $fullName := .fullName | toString -}}
 {{- $idx := int .index -}}
-{{- printf "%s-gw-%d" ($fullName | trunc 56) $idx | trunc 63 | trimSuffix "-" -}}
+{{- $plain := printf "%s-gw-%d" $fullName $idx -}}
+{{- if le (len $plain) 63 -}}
+{{- $plain -}}
+{{- else -}}
+{{- $suffix := printf "-%s-gw-%d" (sha256sum $fullName | trunc 8) $idx -}}
+{{- printf "%s%s" ($fullName | trunc (int (sub 63 (len $suffix))) | trimSuffix "-") $suffix -}}
+{{- end -}}
 {{- end -}}
 
 {{- /*
