@@ -1,6 +1,6 @@
 dependencies:
 - name: rstudio-library
   repository: file://../../charts/rstudio-library
-  version: 0.1.37
-digest: sha256:d2c41673ebb1b0dfb2c5548e34d62727906636a7ae40a18fbf35cc5fedb53351
-generated: "2026-06-18T14:27:05.729695-04:00"
+  version: 0.1.39
+digest: sha256:6fa9aff2741c37a4ce410e9e7521a0b46391da6ca5ae08e5d52c963eb034e414
+generated: "2026-12-01T14:46:26.565406-08:00"
