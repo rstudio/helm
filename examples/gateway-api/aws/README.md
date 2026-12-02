@@ -2,7 +2,7 @@
 
 This walkthrough provisions **one** Application Load Balancer for **Connect**, **Package Manager**, and **Workbench** using the [AWS Load Balancer Controller](https://kubernetes-sigs.github.io/aws-load-balancer-controller/) (LBC) **Layer 7 Gateway API** support. Each product Helm release attaches `HTTPRoute` objects to the same `Gateway` via `gatewayApi.parentRefs`.
 
-## Validation matrix (verify-aws-lbc)
+## Requirements
 
 Confirm versions against [LBC Gateway API documentation](https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/guide/gateway/gateway/) (upstream moves with releases):
 
@@ -28,11 +28,11 @@ Confirm versions against [LBC Gateway API documentation](https://kubernetes-sigs
 3. Edit **ACM ARN** (and namespace) in [`loadbalancerconfiguration.yaml`](./loadbalancerconfiguration.yaml).
 4. Edit namespace/name consistency and apply [`gateway.yaml`](./gateway.yaml).
 5. If routes are cross-namespace, edit namespaces in [`referencegrant.yaml`](./referencegrant.yaml) and apply it in the **Gateway** namespace.
-6. Install or upgrade each product chart with the matching fragment from [`values-gateway-api.yaml`](./values-gateway-api.yaml).
+6. Install or upgrade each product chart with the `values.yaml` fragment for that product: [Connect](../../connect/gateway-api/aws/values.yaml), [Package Manager](../../package-manager/gateway-api/aws/values.yaml), or [Workbench](../../workbench/gateway-api/aws/values.yaml).
 
 ## `parentRefs` and HTTP + HTTPS
 
-The AWS LBC example attaches an `HTTPRoute` to **both** `http` and `https` listeners via `sectionName`. The charts pass `parentRefs` through verbatim, so list **two** parent refs (same `name` / `namespace`, different `sectionName`) as in `values-gateway-api.yaml`.
+The AWS LBC example attaches an `HTTPRoute` to **both** `http` and `https` listeners via `sectionName`. The charts pass `parentRefs` through verbatim, so list **two** parent refs (same `name` / `namespace`, different `sectionName`) as in those `values.yaml` files.
 
 ## Files
 
@@ -42,4 +42,3 @@ The AWS LBC example attaches an `HTTPRoute` to **both** `http` and `https` liste
 | `loadbalancerconfiguration.yaml` | ACM certificate on HTTPS listener |
 | `gateway.yaml` | Shared `Gateway` with HTTP/HTTPS listeners and `allowedRoutes` |
 | `referencegrant.yaml` | Optional cross-namespace attachment for `HTTPRoute` → `Gateway` |
-| `values-gateway-api.yaml` | `gatewayApi` Helm values for Connect, PM, and Workbench |

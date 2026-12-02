@@ -8,7 +8,7 @@ When you install KGateway, a `GatewayClass` named **`kgateway`** with `controlle
 
 The example [`gateway.yaml`](./gateway.yaml) terminates HTTPS using a Kubernetes `tls` **Secret** referenced from the listener (`certificateRefs`), which is portable across clouds. Create the secret in the same namespace as the `Gateway` (for example with `kubectl create secret tls posit-gateway-tls --cert=... --key=...`).
 
-If you use HTTP only in a lab environment, you can remove the `https` listener and keep a single `http` listener; adjust `gatewayApi.parentRefs` in [`values-gateway-api.yaml`](./values-gateway-api.yaml) to reference only that listener’s `sectionName`.
+If you use HTTP only in a lab environment, you can remove the `https` listener and keep a single `http` listener; adjust `gatewayApi.parentRefs` in the product `values.yaml` files ([Connect](../../connect/gateway-api/kgateway/values.yaml), [Package Manager](../../package-manager/gateway-api/kgateway/values.yaml), [Workbench](../../workbench/gateway-api/kgateway/values.yaml)) to reference only that listener’s `sectionName`.
 
 ## Cross-namespace routes
 
@@ -45,7 +45,7 @@ Policy field names can change between kgateway releases. Check the [kgateway doc
 3. Apply [`gateway.yaml`](./gateway.yaml) (edit namespace / names as needed).
 4. Optionally apply [`referencegrant.yaml`](./referencegrant.yaml).
 5. Apply [`httplistenerpolicy.yaml`](./httplistenerpolicy.yaml) so that WebSocket upgrades work.
-6. Enable `gatewayApi` on each chart using [`values-gateway-api.yaml`](./values-gateway-api.yaml).
+6. Enable `gatewayApi` on each chart using the `values.yaml` fragment for that product: [Connect](../../connect/gateway-api/kgateway/values.yaml), [Package Manager](../../package-manager/gateway-api/kgateway/values.yaml), or [Workbench](../../workbench/gateway-api/kgateway/values.yaml).
 7. After the releases create their `HTTPRoute` resources, apply [`trafficpolicy.yaml`](./trafficpolicy.yaml) and, for multi-replica releases, [`backendconfigpolicy.yaml`](./backendconfigpolicy.yaml). Edit the route and service names first.
 
 ## Files
@@ -57,4 +57,3 @@ Policy field names can change between kgateway releases. Check the [kgateway doc
 | `httplistenerpolicy.yaml` | Enable WebSocket upgrades on the shared `Gateway` |
 | `trafficpolicy.yaml` | Timeouts and request buffering per product `HTTPRoute` |
 | `backendconfigpolicy.yaml` | Session-affinity cookie for multi-replica Workbench and Connect |
-| `values-gateway-api.yaml` | `gatewayApi` fragments for Connect, PM, Workbench |

@@ -1,0 +1,19 @@
+# Merge this fragment into the values for your Posit Package Manager release.
+# The Gateway must already exist. See ../../../gateway-api/kgateway/README.md.
+gatewayApi:
+  enabled: true
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: posit-shared  # TODO: Fill in the name of your shared Gateway.
+      namespace: kgateway-system  # TODO: Fill in the namespace of your shared Gateway.
+      sectionName: http
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: posit-shared  # TODO: Fill in the name of your shared Gateway.
+      namespace: kgateway-system  # TODO: Fill in the namespace of your shared Gateway.
+      sectionName: https
+  hosts:
+    - host: packagemanager.example.com  # TODO: Fill in your hostname.
+      paths:
+        - /
