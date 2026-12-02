@@ -11,7 +11,7 @@
 - Config files that Workbench can't read now fail at render time, with an error that says how to
   fix them, instead of rendering an unusable file.
 - Config checksums change, so pods restart once on upgrade.
-- Update the `rstudio-library` dependency to 0.1.38.
+- Update the `rstudio-library` dependency to 0.1.39.
 
 ## 0.22.12
 
