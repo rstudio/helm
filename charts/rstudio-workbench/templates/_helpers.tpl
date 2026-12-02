@@ -812,9 +812,14 @@ app.kubernetes.io/instance: {{ .Release.Name }}
     1. Each file follows its rule in table 1.
     2. A file name is in only one of config.server, config.serverDcf and config.profiles: all three
        are written to the same ConfigMap, where the last copy silently wins.
-    3. Only order-sensitive .ini files (table 2) are written as a list. Every file with chart
-       defaults is order-agnostic, apart from the ones the chart merges into a list itself, so a
-       list never drops chart defaults.
+    3. Only order-sensitive .ini files (table 2) are written as a list.
+    4. The entries Workbench requires are present. Two chart defaults in values.yaml are lists
+       (config.session.repos.conf and the cluster of config.server.launcher.conf), and Helm
+       replaces a list default as a whole instead of merging into it, so a value that leaves out a
+       required entry no longer gets it from the default:
+         - repos.conf needs a CRAN entry: Workbench ignores the file without one.
+         - every [cluster] in launcher.conf needs a name and a type.
+       A string is used as-is, and null omits the file or the section.
 */ -}}
 {{- define "rstudio-workbench.config.validate" -}}
 {{- $config := .Values.config }}
@@ -848,40 +853,26 @@ app.kubernetes.io/instance: {{ .Release.Name }}
     {{- end }}
   {{- end }}
 {{- end }}
+{{- $session := default dict $config.session }}
+{{- $repos := get $session "repos.conf" }}
+{{- if and (hasKey $session "repos.conf") (or (kindIs "map" $repos) (kindIs "slice" $repos)) }}
+  {{- $hasCran := false }}
+  {{- range $entry := (kindIs "map" $repos | ternary (list $repos) $repos) }}
+    {{- if and (kindIs "map" $entry) (hasKey $entry "CRAN") }}
+      {{- $hasCran = true }}
+    {{- end }}
+  {{- end }}
+  {{- if not $hasCran }}
+    {{- fail "\n\nconfig.session.repos.conf has no CRAN entry, and Workbench ignores a repos.conf without one. Setting repos.conf replaces the chart's default instead of adding to it, so include CRAN yourself (the default is `- CRAN: https://packagemanager.posit.co/cran/__linux__/noble/latest`). Set repos.conf to null to omit the file." }}
+  {{- end }}
 {{- end }}
-
-{{- /*
-  Renders the config.session ini files. repos.conf always gets a CRAN entry, because Workbench
-  ignores a repos.conf without one:
-    - absent: the file is just the default CRAN entry
-    - a map or a list without CRAN: the default CRAN entry is added (at the top of a list)
-    - null: no file
-    - a string: used as the whole file
-*/ -}}
-{{- define "rstudio-workbench.config.session" -}}
-{{- $session := deepCopy (default dict .Values.config.session) }}
-{{- $cran := "https://packagemanager.posit.co/cran/__linux__/noble/latest" }}
-{{- if not (hasKey $session "repos.conf") }}
-  {{- $_ := set $session "repos.conf" (dict "CRAN" $cran) }}
-{{- else }}
-  {{- $repos := get $session "repos.conf" }}
-  {{- if kindIs "invalid" $repos }}
-    {{- $_ := unset $session "repos.conf" }}
-  {{- else if kindIs "map" $repos }}
-    {{- if not (hasKey $repos "CRAN") }}
-      {{- $_ := set $repos "CRAN" $cran }}
-    {{- end }}
-  {{- else if kindIs "slice" $repos }}
-    {{- $named := false }}
-    {{- range $entry := $repos }}
-      {{- if and (kindIs "map" $entry) (hasKey $entry "CRAN") }}
-        {{- $named = true }}
-      {{- end }}
-    {{- end }}
-    {{- if not $named }}
-      {{- $_ := set $session "repos.conf" (prepend $repos (dict "CRAN" $cran)) }}
+{{- $launcherConf := get (default dict $config.server) "launcher.conf" }}
+{{- if and (kindIs "map" $launcherConf) (hasKey $launcherConf "cluster") }}
+  {{- $clusters := get $launcherConf "cluster" }}
+  {{- range $cluster := (kindIs "slice" $clusters | ternary $clusters (list $clusters)) }}
+    {{- if not (and (kindIs "map" $cluster) (get $cluster "name") (get $cluster "type")) }}
+      {{- fail "\n\nconfig.server.launcher.conf: every cluster needs a name and a type. Setting cluster replaces the chart's default instead of adding to it, so include both yourself (the default is `- {name: Kubernetes, type: Kubernetes}`). Set cluster to null to omit the section." }}
     {{- end }}
   {{- end }}
 {{- end }}
-{{- include "rstudio-library.config.ini" $session }}
 {{- end }}

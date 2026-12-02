@@ -73,6 +73,7 @@ tests:
             "*": {max-cpus: 1}
         session:
           repos.conf:
+            CRAN: https://cran.example.com
             Internal: https://pkgs.example.com
           profiles:
             "*": {max-memory-mb: 1024}
@@ -100,6 +101,7 @@ tests:
             - "*": {max-memory-mb: 1024}
         session:
           repos.conf:
+            - CRAN: https://cran.example.com
             - Internal: https://pkgs.example.com
     asserts:
       - notMatchRegexRaw:

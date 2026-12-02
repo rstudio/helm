@@ -83,7 +83,7 @@ WARNING: the following configuration files are written as maps, which does not k
 {{- $repos := get $session "repos.conf" }}
 {{- if and (hasKey $session "repos.conf") (kindIs "string" $repos) (not (regexMatch "(?m)^\\s*CRAN\\s*=" $repos)) }}
 
-WARNING: `.Values.config.session.repos.conf` is a string with no `CRAN=` line. Workbench ignores a repos.conf without a CRAN entry. Add one, or write repos.conf as a list or map so the chart adds its default CRAN entry.
+WARNING: `.Values.config.session.repos.conf` is a string with no `CRAN=` line. Workbench ignores a repos.conf without a CRAN entry. Add one.
 {{- end }}
 
 

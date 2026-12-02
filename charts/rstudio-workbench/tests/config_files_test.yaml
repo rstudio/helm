@@ -206,7 +206,7 @@ tests:
           path: data["launcher.local.profiles.conf"]
           pattern: "^\\[\\*\\]\\njob-json-overrides=\"/spec/template/spec/volumes/-\":\"/mnt/job-json-overrides-new/defaultSessionVolume.json\",\"/spec/template/spec/containers/0/volumeMounts/-\":\"/mnt/job-json-overrides-new/defaultSessionVolumeMount.json\"\\n\\n\\[@gpu\\]\\njob-json-overrides=\"/spec/template/spec/volumes/-\":\"/mnt/job-json-overrides-new/defaultSessionVolume.json\",\"/spec/template/spec/containers/0/volumeMounts/-\":\"/mnt/job-json-overrides-new/defaultSessionVolumeMount.json\",\"/spec/template/spec/tolerations\":\"/mnt/job-json-overrides-new/gpu.json\"\\n"
 
-  # -- CRAN default in repos.conf
+  # -- repos.conf: a list default in values.yaml, and a CRAN entry is required
   - it: should render the default CRAN repos.conf when it isn't set
     template: configmap-session.yaml
     documentIndex: 0
@@ -216,39 +216,7 @@ tests:
           value: |
             CRAN=https://packagemanager.posit.co/cran/__linux__/noble/latest
 
-  - it: should add CRAN to a repos.conf map without one
-    template: configmap-session.yaml
-    documentIndex: 0
-    set:
-      config:
-        session:
-          repos.conf:
-            Internal: https://pkgs.example.com/internal
-    asserts:
-      - equal:
-          path: data["repos.conf"]
-          value: |
-            CRAN=https://packagemanager.posit.co/cran/__linux__/noble/latest
-            Internal=https://pkgs.example.com/internal
-
-  - it: should add CRAN at the top of a repos.conf list without one
-    template: configmap-session.yaml
-    documentIndex: 0
-    set:
-      config:
-        session:
-          repos.conf:
-            - Internal: https://pkgs.example.com/internal
-            - Another: https://pkgs.example.com/another
-    asserts:
-      - equal:
-          path: data["repos.conf"]
-          value: |
-            CRAN=https://packagemanager.posit.co/cran/__linux__/noble/latest
-            Internal=https://pkgs.example.com/internal
-            Another=https://pkgs.example.com/another
-
-  - it: should keep the user's CRAN in a repos.conf list where it is
+  - it: should replace the default repos.conf with a list, in the order written
     template: configmap-session.yaml
     documentIndex: 0
     set:
@@ -263,6 +231,54 @@ tests:
           value: |
             Internal=https://pkgs.example.com/internal
             CRAN=https://cran.example.com
+
+  - it: should replace the default repos.conf with a map that has CRAN
+    template: configmap-session.yaml
+    documentIndex: 0
+    set:
+      config:
+        session:
+          repos.conf:
+            Internal: https://pkgs.example.com/internal
+            CRAN: https://cran.example.com
+    asserts:
+      - equal:
+          path: data["repos.conf"]
+          value: |
+            CRAN=https://cran.example.com
+            Internal=https://pkgs.example.com/internal
+
+  - it: should fail on a repos.conf list without CRAN
+    template: configmap-session.yaml
+    set:
+      config:
+        session:
+          repos.conf:
+            - Internal: https://pkgs.example.com/internal
+    asserts:
+      - failedTemplate:
+          errorPattern: "config.session.repos.conf has no CRAN entry, and Workbench ignores a repos.conf without one."
+
+  - it: should fail on a repos.conf map without CRAN, which no longer merges with the default
+    template: configmap-session.yaml
+    set:
+      config:
+        session:
+          repos.conf:
+            Internal: https://pkgs.example.com/internal
+    asserts:
+      - failedTemplate:
+          errorPattern: "config.session.repos.conf has no CRAN entry"
+
+  - it: should fail on an empty repos.conf
+    template: configmap-session.yaml
+    set:
+      config:
+        session:
+          repos.conf: {}
+    asserts:
+      - failedTemplate:
+          errorPattern: "config.session.repos.conf has no CRAN entry"
 
   - it: should use a repos.conf string as-is
     template: configmap-session.yaml
@@ -291,8 +307,7 @@ tests:
       - exists:
           path: data["rsession.conf"]
 
-  # -- a file name may be in only one of config.server, config.serverDcf and config.profiles
-  # -- default [cluster] in launcher.conf, provided by the template
+  # -- launcher.conf [cluster]: a list default in values.yaml, and name and type are required
   - it: should render the default [cluster] when launcher.conf doesn't set one
     template: configmap-general.yaml
     documentIndex: 0
@@ -301,21 +316,7 @@ tests:
           path: data["launcher.conf"]
           pattern: "^\\[cluster\\]\\nname=Kubernetes\\ntype=Kubernetes\\n\\n\\[server\\]"
 
-  - it: should merge the default [cluster] into a cluster map
-    template: configmap-general.yaml
-    documentIndex: 0
-    set:
-      config:
-        server:
-          launcher.conf:
-            cluster:
-              name: Other
-    asserts:
-      - matchRegex:
-          path: data["launcher.conf"]
-          pattern: "^\\[cluster\\]\\nname=Other\\ntype=Kubernetes\\n"
-
-  - it: should use a list of clusters as-is
+  - it: should replace the default [cluster] with a list of clusters
     template: configmap-general.yaml
     documentIndex: 0
     set:
@@ -328,6 +329,47 @@ tests:
       - matchRegex:
           path: data["launcher.conf"]
           pattern: "^\\[cluster\\]\\nname=Local\\ntype=Local\\n\\n\\[server\\]"
+
+  - it: should replace the default [cluster] with a cluster map that has a name and a type
+    template: configmap-general.yaml
+    documentIndex: 0
+    set:
+      config:
+        server:
+          launcher.conf:
+            cluster:
+              name: Other
+              type: Kubernetes
+              allowed-groups: rstudio-users
+    asserts:
+      - matchRegex:
+          path: data["launcher.conf"]
+          pattern: "^\\[cluster\\]\\nallowed-groups=rstudio-users\\nname=Other\\ntype=Kubernetes\\n\\n\\[server\\]"
+
+  - it: should fail on a cluster map without a type, which no longer merges with the default
+    template: configmap-session.yaml
+    set:
+      config:
+        server:
+          launcher.conf:
+            cluster:
+              name: Other
+    asserts:
+      - failedTemplate:
+          errorPattern: "config.server.launcher.conf: every cluster needs a name and a type."
+
+  - it: should fail when one cluster in a list has no name
+    template: configmap-session.yaml
+    set:
+      config:
+        server:
+          launcher.conf:
+            cluster:
+              - {name: Kubernetes, type: Kubernetes}
+              - {type: Local}
+    asserts:
+      - failedTemplate:
+          errorPattern: "config.server.launcher.conf: every cluster needs a name and a type."
 
   - it: should omit [cluster] when it is null
     template: configmap-general.yaml

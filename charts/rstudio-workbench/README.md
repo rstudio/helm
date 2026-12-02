@@ -376,16 +376,22 @@ type=Local
 The `Local` cluster here only shows how sections repeat. On Kubernetes we discourage the Local launcher: it runs
 sessions inside the Workbench pod, where they compete with Workbench for CPU and memory.
 
+#### Lists replace, maps merge
+
+Helm merges maps key by key, both into the chart's defaults and across several values files
+(`-f base.yaml -f prod.yaml`). A list replaces the earlier value as a whole. This matters in two places:
+
+- **Chart defaults that are lists.** `config.session.repos.conf` and the `cluster` of `config.server.launcher.conf`
+  are lists in `values.yaml`, so setting either one replaces the default instead of adding to it. The chart never
+  fills in what you leave out. It fails if `repos.conf` has no `CRAN` entry, or if a cluster has no `name` or `type`.
+- **Several values files.** Once a file is a list, a later values file can't change just one section: it has to
+  repeat the whole file. Keep each order-sensitive file in one values file, or write it as a map if you rely on
+  overriding single sections, as long as the sorted order gives the result you want.
+
 #### Order-sensitive files
 
 The order-sensitive files (`profiles`, `launcher.*.profiles.conf`, `launcher.*.resources.conf` and `repos.conf`) still
 accept a map, which renders sorted by name, but the chart prints a warning after install.
-
-Helm merges maps from several values files (`-f base.yaml -f prod.yaml`) key by key, but a list
-replaces the earlier value as a whole. So once one of these files is a list, a later values file
-can't change just one section: it has to repeat the whole file. Keep each order-sensitive file in
-one values file, or write it as a map if you rely on overriding single sections, as long as the
-sorted order gives the result you want.
 
 - Session Configuration
   - These configuration files are mounted into the server and
@@ -473,11 +479,13 @@ config:
       - Internal: https://packages.example.com/internal
 ```
 
-Workbench ignores a `repos.conf` without a `CRAN` entry, so the chart always provides one:
+The default in `values.yaml` is a list with one entry,
+`CRAN: https://packagemanager.posit.co/cran/__linux__/noble/latest`. Setting `repos.conf` replaces that default
+instead of adding to it, so list every repository you want, including `CRAN`:
 
-- If `repos.conf` isn't set, the file contains just
-  `CRAN=https://packagemanager.posit.co/cran/__linux__/noble/latest`.
-- If `repos.conf` is a list or a map without a `CRAN` entry, that default is added (at the top of a list).
+- Workbench ignores a `repos.conf` without a `CRAN` entry, so the chart fails if a list or a map has none.
+- A map still works, but its entries are sorted by name, and Helm prints `Ignoring non-table value` because the map
+  replaces a list default.
 - A string is used as the whole file, as-is.
 - Set `repos.conf: null` to omit the file.
 
@@ -956,7 +964,7 @@ When combining `sealedSecret.enabled=true` with rootless mode (`pod.runAsRoot=fa
 | config.secret | string | `nil` | a map of secret, server-scoped config files (database.conf, databricks.conf, openid-client-secret). Mounted to `/mnt/secret-configmap/rstudio/` with 0600 permissions |
 | config.server | object | [RStudio Workbench Configuration Reference](https://docs.rstudio.com/ide/server-pro/rstudio_server_configuration/rstudio_server_configuration.html). See defaults with `helm show values` | a map of server config files. Mounted to `/mnt/configmap/rstudio/` |
 | config.serverDcf | object | `{"launcher-mounts":[]}` | a map of server-scoped config files (akin to `config.server`), but with .dcf file formatting (i.e. `launcher-mounts`, `launcher-env`, etc.) |
-| config.session | object | `{"notifications.conf":{},"rsession.conf":{},"rstudio-prefs.json":"{}\n"}` | a map of session-scoped config files. Mounted to `/mnt/session-configmap/rstudio/` on both server and session, by default. |
+| config.session | object | `{"notifications.conf":{},"repos.conf":[{"CRAN":"https://packagemanager.posit.co/cran/__linux__/noble/latest"}],"rsession.conf":{},"rstudio-prefs.json":"{}\n"}` | a map of session-scoped config files. Mounted to `/mnt/session-configmap/rstudio/` on both server and session, by default. |
 | config.sessionSecret | object | `{}` | a map of secret, session-scoped config files (odbc.ini, etc.). Mounted to `/mnt/session-secret/` on both server and session, by default |
 | config.sssd | object | `{"conf":{},"enabled":true}` | Bundled SSSD daemon for legacy LDAP/Active Directory user provisioning. On by default; automatically skipped when the pod runs unprivileged (`pod.runAsRoot: false`), since SSSD requires root. Modern provisioning (SCIM / native) does not require SSSD. |
 | config.sssd.conf | object | `{}` | a map of sssd config files, mounted to `/etc/sssd/conf.d/` with 0600 permissions. Replaces the deprecated `config.userProvisioning`. |
