@@ -4,7 +4,7 @@ kind: Deployment
 metadata:
   name: {{ include "rstudio-pm.fullname" . }}
   namespace: {{ $.Release.Namespace }}
-  {{- with .Values.deployment.labels }}
+  {{- with (.Values.deployment).labels }}
   labels:
     {{- toYaml . | nindent 4 }}
   {{- end }}
