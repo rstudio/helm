@@ -189,7 +189,7 @@ Each kind of resource gets its labels from its own value:
 {{- end }}
 {{- if $connect }}
 
-With `launcher.enabled`, content uses `launcher.templateValues.job.labels`, `pod.labels`, and `service.labels` instead.
+With `launcher.enabled`, content uses `launcher.templateValues.job.labels`, `launcher.templateValues.pod.labels`, and `launcher.templateValues.service.labels` instead.
 {{- end }}
 
 To use the same labels in several places, write them once with a YAML anchor (`&`), then reuse them with an alias (`*`).
