@@ -1,0 +1,65 @@
+# The configuration in rstudio-workbench-config-maps.yaml, with the order-sensitive files
+# written as lists. Requires chart version 0.23.0 or later.
+# Each entry of a list is a single-key map: put `- ` in front of each section or entry.
+
+config:
+  server:
+    # Was: a map, rendered sorted by name.
+    # Written in the order listed. The last matching section wins, so admins get
+    # `session-limit=20` whatever other groups they are in.
+    profiles:
+      - "*":
+          session-limit: 2
+      - "@data-science":
+          session-limit: 5
+      - "@admins":
+          session-limit: 20
+
+    # Was: a map, rendered sorted by name.
+    # Written in the order listed, so `small` is pre-selected for new sessions.
+    launcher.kubernetes.resources.conf:
+      - small:
+          name: Small
+          cpus: 1
+          mem-mb: 2048
+      - medium:
+          name: Medium
+          cpus: 2
+          mem-mb: 4096
+      - large:
+          name: Large
+          cpus: 4
+          mem-mb: 8192
+
+    # Unchanged: files that don't depend on order stay as maps.
+    launcher.conf:
+      cluster:
+        allowed-groups: workbench-users
+
+  profiles:
+    # Was: a map, rendered sorted by name.
+    # Written in the order listed. The chart still merges its session image settings into `[*]`.
+    launcher.kubernetes.profiles.conf:
+      - "*":
+          default-cpus: "1.0"
+          default-mem-mb: "2048"
+          max-cpus: "2.0"
+          max-mem-mb: "4096"
+      - "@data-science":
+          max-cpus: "4.0"
+          max-mem-mb: "8192"
+      - "@admins":
+          max-cpus: "8.0"
+          max-mem-mb: "16384"
+
+  session:
+    # Was: a map with only `Internal`, merged into the chart's default `CRAN`.
+    # A list replaces the chart's default, so it includes `CRAN` itself (Workbench ignores a
+    # `repos.conf` without one). The repositories are written in the order listed.
+    repos.conf:
+      - Internal: https://packages.example.com/internal/latest
+      - CRAN: https://packagemanager.posit.co/cran/__linux__/noble/latest
+
+    # Unchanged.
+    rsession.conf:
+      session-timeout-minutes: 60

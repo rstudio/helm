@@ -63,6 +63,8 @@ website:
             file: charts/rstudio-workbench/README.md
           - text: Changelog
             file: charts/rstudio-workbench/NEWS.md
+          - text: Upgrading order-sensitive config files to lists
+            file: examples/workbench/upgrade-ordered-config/ordered-config.qmd
           - text: Examples
             file: examples/workbench/index.qmd
 
