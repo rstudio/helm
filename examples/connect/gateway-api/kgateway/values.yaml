@@ -1,5 +1,6 @@
 # Merge this fragment into the values for your Posit Connect release.
-# The Gateway must already exist. See ../../../gateway-api/kgateway/README.md.
+# Apply the Gateway manifests in examples/gateway-api/kgateway/ first.
+# List both listeners as parent refs so the route serves HTTP and HTTPS.
 gatewayApi:
   enabled: true
   parentRefs:

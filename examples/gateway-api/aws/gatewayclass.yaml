@@ -1,4 +1,7 @@
 # GatewayClass for AWS Load Balancer Controller (Layer 7 / ALB).
+# Requires AWS Load Balancer Controller v2.14.0 or later, the Gateway API CRDs (v1.5.0 standard
+# install), and the controller's Gateway CRDs (gateway-crds.yaml in the controller repository).
+# Apply order: GatewayClass, LoadBalancerConfiguration, Gateway, then ReferenceGrant if needed.
 # https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/guide/gateway/l7gateway/
 apiVersion: gateway.networking.k8s.io/v1
 kind: GatewayClass

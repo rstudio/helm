@@ -1,4 +1,7 @@
 # Single ALB for all attached HTTPRoutes. Namespace must match LoadBalancerConfiguration.
+# TLS comes from the LoadBalancerConfiguration (ACM certificate), not from certificateRefs here.
+# Subnet tags, security groups, and pod IP targeting (TargetGroupConfiguration with
+# targetType: ip) follow the AWS Load Balancer Controller documentation.
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:

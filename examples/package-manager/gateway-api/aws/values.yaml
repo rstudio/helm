@@ -1,5 +1,6 @@
 # Merge this fragment into the values for your Posit Package Manager release.
-# The Gateway must already exist. See ../../../gateway-api/aws/README.md.
+# Apply the Gateway manifests in examples/gateway-api/aws/ first.
+# List both listeners as parent refs so the route serves HTTP and HTTPS.
 gatewayApi:
   enabled: true
   parentRefs:

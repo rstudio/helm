@@ -1,6 +1,11 @@
 # Shared Envoy gateway (one proxy / LB path) for multiple HTTPRoutes.
 # Requires KGateway installed and GatewayClass "kgateway" (controllerName: kgateway.dev/kgateway).
 # https://kgateway.dev/docs/envoy/latest/setup/default/
+# Create the TLS secret in this namespace first, for example:
+#   kubectl create secret tls posit-gateway-tls --cert=... --key=... -n kgateway-system
+# For HTTP only, remove the https listener and its parent ref in the product values files.
+# Apply order: Gateway, ReferenceGrant if needed, HTTPListenerPolicy, the product releases,
+# then TrafficPolicy and BackendConfigPolicy.
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:

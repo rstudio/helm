@@ -421,7 +421,7 @@ gatewayApi:
 
 Path entries use the same shape as `ingress.hosts` paths: a string or an object with `path` and optional `pathType` (`Prefix`, `Exact`, or `ImplementationSpecific`). Each `gatewayApi.hosts` entry becomes one `HTTPRoute`. The backend uses `service.port`, which must be numeric for the Gateway API `backendRef`.
 
-**Examples:** Shared-gateway walkthroughs for [AWS Load Balancer Controller (ALB)](../../examples/gateway-api/aws/README.md) and [KGateway](../../examples/gateway-api/kgateway/README.md) live under `examples/gateway-api/` in this repository.
+**Examples:** The `gatewayApi` values for AWS Load Balancer Controller (ALB) and KGateway are in [`examples/connect/gateway-api/`](../../examples/connect/gateway-api/). The shared `Gateway` manifests are in [`examples/gateway-api/`](../../examples/gateway-api/).
 
 ## General principles
 
