@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.22.12
+
+- Fix invalid YAML in the launcher `job.tpl` when a session's working directory is long and contains spaces. `toYaml` wraps long strings at spaces, and the `workingDir` continuation line was not indented, so Kubernetes rejected the Job before the session started. `workingDir` now uses the same `indent` / `trimPrefix` pattern as the other fields in the template. The rendered value is unchanged.
+
 ## 0.22.11
 
 - Add a namespaced `configmaps` rule (`create`, `get`, `list`, `patch`, `delete`) to the Launcher's Role, from `rstudio-library` 0.1.38. The Job Launcher Kubernetes plugin uses it for the `kubernetesConfigMapFiles` mount type, which mounts inline files into session pods from a per-job ConfigMap that is deleted with the Job. The plugin reports the `supportsConfigMapFiles` capability only when it is granted these permissions. Without the rule the plugin works as before.

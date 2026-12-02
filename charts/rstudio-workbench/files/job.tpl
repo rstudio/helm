@@ -231,7 +231,7 @@ spec:
           {{- end }}
           stdinOnce: true
           {{- if .Job.workingDirectory }}
-          workingDir: {{ toYaml .Job.workingDirectory }}
+          workingDir: {{ toYaml .Job.workingDirectory | indent 10 | trimPrefix (repeat 10 " ") }}
           {{- end }}
           {{- if or (ne (len .Job.args) 0) $isShell }}
           args:
