@@ -9321,6 +9321,34 @@ entries:
   rstudio-launcher-rbac:
   - apiVersion: v2
     appVersion: 0.2.21
+    created: "2026-12-02T00:16:36.825375648Z"
+    dependencies:
+    - name: rstudio-library
+      repository: https://helm.rstudio.com
+      version: 0.1.38
+    description: RBAC definition for the RStudio Job Launcher
+    digest: d64514195ca384bea7eb7e746c4a589a004e61c66aebf31dd5bbb0a5443024f2
+    icon: https://raw.githubusercontent.com/rstudio/helm/main/images/posit-icon-fullcolor.svg
+    keywords:
+    - data science
+    - machine learning
+    - launcher
+    - rbac
+    - rstudio
+    - posit
+    maintainers:
+    - email: docker@rstudio.com
+      name: sol-eng
+      url: https://github.com/sol-eng
+    name: rstudio-launcher-rbac
+    sources:
+    - https://github.com/rstudio/helm
+    type: application
+    urls:
+    - https://github.com/rstudio/helm/releases/download/rstudio-launcher-rbac-0.2.27/rstudio-launcher-rbac-0.2.27.tgz
+    version: 0.2.27
+  - apiVersion: v2
+    appVersion: 0.2.21
     created: "2026-07-14T19:07:10.196644916Z"
     dependencies:
     - name: rstudio-library
@@ -15535,6 +15563,64 @@ entries:
     - https://github.com/rstudio/helm/releases/download/rstudio-pm-0.2.0-rc01/rstudio-pm-0.2.0-rc01.tgz
     version: 0.2.0-rc01
   rstudio-workbench:
+  - annotations:
+      artifacthub.io/images: |
+        - name: workbench
+          image: posit/workbench:2026.11.1-ubuntu-24.04
+        - name: workbench-session-init
+          image: posit/workbench-session-init:2026.11.1-ubuntu-24.04
+      artifacthub.io/license: MIT
+      artifacthub.io/links: |
+        - name: About Workbench
+          url: https://posit.co/products/enterprise/workbench/
+        - name: Workbench Documentation
+          url: https://docs.posit.co/ide/server-pro/
+        - name: Posit Helm Documentation
+          url: https://docs.posit.co/helm
+        - name: Container Images
+          url: https://github.com/posit-dev/images-workbench
+        - name: Posit Community Forum
+          url: https://forum.posit.co/c/posit-professional-hosted
+        - name: GitHub Discussions
+          url: https://github.com/posit-dev/images/discussions
+        - name: About Posit Team
+          url: https://posit.co/products/enterprise/team/
+      artifacthub.io/recommendations: |
+        - url: https://artifacthub.io/packages/helm/rstudio/rstudio-connect
+        - url: https://artifacthub.io/packages/helm/rstudio/rstudio-pm
+    apiVersion: v2
+    appVersion: 2026.11.1
+    created: "2026-12-02T00:16:37.138627407Z"
+    dependencies:
+    - name: rstudio-library
+      repository: https://helm.rstudio.com
+      version: 0.1.38
+    description: Official Helm chart for Posit Workbench
+    digest: 9a82c30a69ed45ca037d5974d5abd9dca60ede5cb6e62d2b155a8d61cb977dc4
+    home: https://posit.co
+    icon: https://raw.githubusercontent.com/rstudio/helm/main/images/posit-icon-fullcolor.svg
+    keywords:
+    - data science
+    - machine learning
+    - r
+    - rstats
+    - python
+    - ide
+    - editor
+    - jupyter
+    - vscode
+    - rstudio
+    - posit
+    maintainers:
+    - email: docker@posit.co
+      name: sol-eng
+      url: https://github.com/sol-eng
+    name: rstudio-workbench
+    sources:
+    - https://github.com/rstudio/helm
+    urls:
+    - https://github.com/rstudio/helm/releases/download/rstudio-workbench-0.22.11/rstudio-workbench-0.22.11.tgz
+    version: 0.22.11
   - annotations:
       artifacthub.io/images: |
         - name: workbench
@@ -23490,4 +23576,4 @@ entries:
     urls:
     - https://github.com/rstudio/helm/releases/download/rstudio-workbench-0.4.0-rc09/rstudio-workbench-0.4.0-rc09.tgz
     version: 0.4.0-rc09
-generated: "2026-12-01T19:56:51.186101129Z"
+generated: "2026-12-02T00:16:37.139786582Z"
