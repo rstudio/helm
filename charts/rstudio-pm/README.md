@@ -1,6 +1,6 @@
 # Posit Package Manager
 
-![Version: 0.20.10](https://img.shields.io/badge/Version-0.20.10-informational?style=flat-square) ![AppVersion: 2026.11.2](https://img.shields.io/badge/AppVersion-2026.11.2-informational?style=flat-square)
+![Version: 0.20.11](https://img.shields.io/badge/Version-0.20.11-informational?style=flat-square) ![AppVersion: 2026.11.2](https://img.shields.io/badge/AppVersion-2026.11.2-informational?style=flat-square)
 
 #### _Official Helm chart for Posit Package Manager_
 
@@ -39,11 +39,11 @@ To ensure a stable production deployment:
 
 ## Installing the chart
 
-To install the chart with the release name `my-release` at version 0.20.10:
+To install the chart with the release name `my-release` at version 0.20.11:
 
 ```{.bash}
 helm repo add rstudio https://helm.rstudio.com
-helm upgrade --install my-release rstudio/rstudio-pm --version=0.20.10
+helm upgrade --install my-release rstudio/rstudio-pm --version=0.20.11
 ```
 
 To explore other chart versions, look at:
@@ -196,6 +196,41 @@ awsSecretAccessKey: your-secret-access-key
 Bear in mind that static, long-lived credentials are the least secure option and
 should be avoided if at all possible.
 
+## Labels
+
+Some clusters require labels on workloads, for example to track cost or ownership.
+Each kind of resource gets its labels from its own value:
+
+| Resource | Labels value |
+|---|---|
+| Package Manager Deployment | `deployment.labels` |
+| Package Manager server pods | `pod.labels` |
+
+To use the same labels in several places, write them once with a YAML anchor (`&`), then reuse them with an alias (`*`).
+For example:
+
+```yaml
+deployment:
+  labels: &labels
+    costcenter: "1234"
+    team: data
+pod:
+  labels: *labels
+```
+
+gives:
+
+```text
+Resource                    costcenter   team
+--------------------------  ----------   ----
+Package Manager Deployment  1234         data
+Package Manager server pods 1234         data
+```
+
+- Quote numbers, for example `costcenter: "1234"`. Kubernetes rejects unquoted numbers, and values like `0012345` can change when Helm reads them.
+- Changing `deployment.labels` does not restart pods. Changing `pod.labels` restarts the server pods.
+- The upgrade Job that runs when `enableMigration` is `true` gets only the chart's own labels.
+
 ## General principles
 
 - In most places, we opt to pass Helm values over configmaps. We translate these into the valid `.gcfg` file format
@@ -253,6 +288,7 @@ bundled with the Package Manager you are deploying.
 | chronicle.localConfig | object | `{}` | Overrides for the bundled Chronicle, rendered as a `chronicle-local.gcfg` and applied    after the configuration Package Manager generates. Keys are Chronicle's own `.gcfg`    sections and properties    ([reference](https://docs.posit.co/chronicle/appendix/library/advanced-configuration.html)).    Use it for anything `config.Chronicle` does not expose. |
 | command | bool | `false` | command is the pod's run command. By default, it uses the container's default |
 | config | object | `{"HTTP":{"Listen":":4242"},"Metrics":{"Enabled":true}}` | config is a nested map of maps that generates the rstudio-pm.gcfg file |
+| deployment.labels | object | `{}` | Additional labels to add to the rstudio-pm deployment. Quote numbers, for example `costcenter: "1234"` |
 | enableMigration | bool | `false` | Enable migrations for shared storage (if necessary) using Helm hooks. |
 | enableSandboxing | bool | `true` | Enable sandboxing of Git builds, which requires elevated security privileges for the Package Manager container. |
 | extraContainers | list | `[]` | sidecar container list |

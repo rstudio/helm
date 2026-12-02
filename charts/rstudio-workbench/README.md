@@ -1,6 +1,6 @@
 # Posit Workbench
 
-![Version: 0.22.11](https://img.shields.io/badge/Version-0.22.11-informational?style=flat-square) ![AppVersion: 2026.11.1](https://img.shields.io/badge/AppVersion-2026.11.1-informational?style=flat-square)
+![Version: 0.22.12](https://img.shields.io/badge/Version-0.22.12-informational?style=flat-square) ![AppVersion: 2026.11.1](https://img.shields.io/badge/AppVersion-2026.11.1-informational?style=flat-square)
 
 #### _Official Helm chart for Posit Workbench_
 
@@ -39,11 +39,11 @@ To ensure a stable production deployment:
 
 ## Installing the chart
 
-To install the chart with the release name `my-release` at version 0.22.11:
+To install the chart with the release name `my-release` at version 0.22.12:
 
 ```{.bash}
 helm repo add rstudio https://helm.rstudio.com
-helm upgrade --install my-release rstudio/rstudio-workbench --version=0.22.11
+helm upgrade --install my-release rstudio/rstudio-workbench --version=0.22.12
 ```
 
 To explore other chart versions, look at:
@@ -251,6 +251,52 @@ version and its documentation, overriding the bundled version.
 Changing `components.positron.version` updates the init container spec on the
 Workbench pod and triggers a pod rollout. This is not a zero-downtime,
 session-only operation.
+
+## Labels
+
+Some clusters require labels on workloads, for example to track cost or ownership.
+Each kind of resource gets its labels from its own value:
+
+| Resource | Labels value |
+|---|---|
+| Workbench Deployment | `deployment.labels` |
+| Workbench server pods | `pod.labels` |
+| Session Jobs | `launcher.templateValues.job.labels` |
+| Session pods | `launcher.templateValues.pod.labels` |
+| Session Services | `launcher.templateValues.service.labels` |
+
+To use the same labels in several places, write them once with a YAML anchor (`&`), then reuse them with an alias (`*`).
+For example:
+
+```yaml
+deployment:
+  labels: &labels
+    costcenter: "1234"
+    team: data
+pod:
+  labels: *labels
+launcher:
+  templateValues:
+    job:
+      labels: *labels
+    pod:
+      labels: *labels
+```
+
+gives:
+
+```text
+Resource                    costcenter   team
+--------------------------  ----------   ----
+Workbench Deployment        1234         data
+Workbench server pods       1234         data
+Session Jobs                1234         data
+Session pods                1234         data
+```
+
+- Quote numbers, for example `costcenter: "1234"`. Kubernetes rejects unquoted numbers, and values like `0012345` can change when Helm reads them.
+- Changing `deployment.labels` does not restart pods. Changing `pod.labels` restarts the server pods.
+- Session labels need `launcher.useTemplates: true` (the default). They do not apply to sessions on additional Launcher clusters ([#942](https://github.com/rstudio/helm/issues/942)).
 
 ## General principles
 
@@ -793,6 +839,7 @@ When combining `sealedSecret.enabled=true` with rootless mode (`pod.runAsRoot=fa
 | config.userProvisioning | object | `{}` | DEPRECATED: use `config.sssd.conf` instead. A map of sssd config files, mounted to `/etc/sssd/conf.d/` with 0600 permissions. Only applied when `config.sssd.enabled=true`. |
 | dangerRegenerateAutomatedValues | bool | `false` |  |
 | deployment.annotations | object | `{}` | Additional annotations to add to the rstudio-workbench deployment |
+| deployment.labels | object | `{}` | Additional labels to add to the rstudio-workbench deployment. Quote numbers, for example `costcenter: "1234"` |
 | diagnostics | object | `{"directory":"/var/log/rstudio","enabled":false}` | Settings for enabling server diagnostics |
 | extraObjects | list | `[]` | Extra objects to deploy (value evaluated as a template) |
 | fullnameOverride | string | `""` | the full name of the release (can be overridden) |
