@@ -8,7 +8,7 @@ metadata:
     helm.sh/chart: rstudio-workbench-VERSION
     app.kubernetes.io/name: rstudio-workbench
     app.kubernetes.io/instance: release-name
-    app.kubernetes.io/version: "2026.09.0"
+    app.kubernetes.io/version: "2026.11.1"
     app.kubernetes.io/managed-by: Helm
 spec:
   selector:
@@ -127,7 +127,7 @@ data:
     launcher-sessions-callback-address=http://127.0.0.1:8787
     launcher-sessions-enabled=1
     launcher-sessions-init-container-image-name=posit/workbench-session-init
-    launcher-sessions-init-container-image-tag=2026.09.0
+    launcher-sessions-init-container-image-tag=2026.11.1
     metrics-enabled=1
     metrics-port=8989
     server-health-check-enabled=1
@@ -171,13 +171,6 @@ data:
       TESTA=A
       TESTB=B
     JobType: adhoc
-  
-  r-versions: |
-    Label: test
-    Path: /opt/R/3.6.3
-  
-    Label: other
-    Path: /opt/R/4.0.2
   
   
   
@@ -831,6 +824,13 @@ metadata:
 data:
   
   notifications.conf: |
+  r-versions: |
+    Label: test
+    Path: /opt/R/3.6.3
+    
+    Label: other
+    Path: /opt/R/4.0.2
+    
   repos.conf: |
     CRAN=https://packagemanager.posit.co/cran/__linux__/noble/latest
     RSPM=https://packagemanager.posit.co/cran/__linux__/noble/latest
@@ -941,7 +941,7 @@ metadata:
     helm.sh/chart: rstudio-workbench-VERSION
     app.kubernetes.io/name: rstudio-workbench
     app.kubernetes.io/instance: release-name
-    app.kubernetes.io/version: "2026.09.0"
+    app.kubernetes.io/version: "2026.11.1"
     app.kubernetes.io/managed-by: Helm
 spec:
   accessModes:
@@ -965,7 +965,7 @@ metadata:
     helm.sh/chart: rstudio-workbench-VERSION
     app.kubernetes.io/name: rstudio-workbench
     app.kubernetes.io/instance: release-name
-    app.kubernetes.io/version: "2026.09.0"
+    app.kubernetes.io/version: "2026.11.1"
     app.kubernetes.io/managed-by: Helm
 spec:
   accessModes:
@@ -1029,6 +1029,16 @@ rules:
       - "list"
       - "delete"
   - apiGroups:
+      - ""
+    resources:
+      - "configmaps"
+    verbs:
+      - "create"
+      - "get"
+      - "list"
+      - "patch"
+      - "delete"
+  - apiGroups:
       - "batch"
     resources:
       - "jobs"
@@ -1074,7 +1084,7 @@ metadata:
     helm.sh/chart: rstudio-workbench-VERSION
     app.kubernetes.io/name: rstudio-workbench
     app.kubernetes.io/instance: release-name
-    app.kubernetes.io/version: "2026.09.0"
+    app.kubernetes.io/version: "2026.11.1"
     app.kubernetes.io/managed-by: Helm
   annotations:
     key: value
@@ -1115,10 +1125,10 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config-general: 88cb59a3809c518c5da4721410ec3961dd81f6d3fe3f05b44ebea097888bad32
+        checksum/config-general: f883b8a2e0879a7045744ac056a667df2646b44270fa39a6fd9ea396b749ff1e
         checksum/config-prestart: a2f535e18c880759298215f28ad76bb94f5a146ba5d082ddd81c05ebb62c12bb
         checksum/config-secret: 22db9027c8eb716b48563ca4dc912b166c7f83524984762ce2406b7d92b429e1
-        checksum/config-session: 74bed2485158f2ea6237abd45bf578db0ae25a0d5f961da5c9364cefc17b3e05
+        checksum/config-session: 8bbc7edfda382b3cc39e2b87922c2cb26f99232ef24d33570bc019a1b440e989
         prometheus.io/scrape: "true"
         prometheus.io/path: "/metrics"
         prometheus.io/port: "8989"
@@ -1345,7 +1355,7 @@ metadata:
     helm.sh/chart: rstudio-workbench-VERSION
     app.kubernetes.io/name: rstudio-workbench
     app.kubernetes.io/instance: release-name
-    app.kubernetes.io/version: "2026.09.0"
+    app.kubernetes.io/version: "2026.11.1"
     app.kubernetes.io/managed-by: Helm
   annotations:
     kubernetes.io/ingress.class: traefik

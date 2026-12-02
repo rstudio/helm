@@ -122,7 +122,7 @@ data:
     launcher-sessions-callback-address=http://release-name-rstudio-workbench.rstudio.svc.cluster.local:80
     launcher-sessions-enabled=1
     launcher-sessions-init-container-image-name=posit/workbench-session-init
-    launcher-sessions-init-container-image-tag=2026.09.0
+    launcher-sessions-init-container-image-tag=2026.11.1
     metrics-enabled=1
     metrics-port=8989
     server-health-check-enabled=1
@@ -832,7 +832,7 @@ metadata:
     helm.sh/chart: rstudio-workbench-VERSION
     app.kubernetes.io/name: rstudio-workbench
     app.kubernetes.io/instance: release-name
-    app.kubernetes.io/version: "2026.09.0"
+    app.kubernetes.io/version: "2026.11.1"
     app.kubernetes.io/managed-by: Helm
 spec:
   accessModes:
@@ -895,6 +895,16 @@ rules:
       - "list"
       - "delete"
   - apiGroups:
+      - ""
+    resources:
+      - "configmaps"
+    verbs:
+      - "create"
+      - "get"
+      - "list"
+      - "patch"
+      - "delete"
+  - apiGroups:
       - "batch"
     resources:
       - "jobs"
@@ -940,7 +950,7 @@ metadata:
     helm.sh/chart: rstudio-workbench-VERSION
     app.kubernetes.io/name: rstudio-workbench
     app.kubernetes.io/instance: release-name
-    app.kubernetes.io/version: "2026.09.0"
+    app.kubernetes.io/version: "2026.11.1"
     app.kubernetes.io/managed-by: Helm
 spec:
   type: ClusterIP
@@ -978,7 +988,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config-general: 1f686d1cce420d852020a1a98fc4f199806b870575fe7b5f4fe1a2c4af2bc5ea
+        checksum/config-general: 20751fd310db801d33da92cb14f4bfa7bd5d75ed9f720f8c007cb28c8978e26d
         checksum/config-prestart: a2f535e18c880759298215f28ad76bb94f5a146ba5d082ddd81c05ebb62c12bb
         checksum/config-secret: 430b73ff69335b3048f037da394321b8a5f15f7e6415d51cbaab07cf99039fed
         checksum/config-session: b0a8c6d16badaae34ad46f1b213c8def08aedd7dd96554657d5a9fd573dd0dd9
@@ -1000,7 +1010,7 @@ spec:
       terminationGracePeriodSeconds: 120      
       containers:
       - name: rstudio
-        image: "posit/workbench:2026.09.0-ubuntu-24.04"
+        image: "posit/workbench:2026.11.1-ubuntu-24.04"
         env:
         - name: RSTUDIO_LAUNCHER_STARTUP_HEALTH_CHECK_ARGS
           value: "-fsSL"
