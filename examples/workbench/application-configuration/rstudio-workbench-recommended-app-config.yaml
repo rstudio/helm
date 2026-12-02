@@ -44,8 +44,9 @@ config:
       # linux binaries for many R packages which will decrease package 
       # installation time. If you have your own Posit Package Manager server
       # then replace with the URL. Note you can list multiple repos in 
-      # `repos.conf` but you must include one repo named "CRAN".
-      CRAN: https://packagemanager.posit.co/cran/__linux__/noble/latest # TODO: Change this URL to point to your own Package Manager CRAN URL if desired
+      # `repos.conf` but you must include one repo named "CRAN". Written as a
+      # list, the repos keep the order you list them in.
+      - CRAN: https://packagemanager.posit.co/cran/__linux__/noble/latest # TODO: Change this URL to point to your own Package Manager CRAN URL if desired
     pip.conf:
       "global":
         index-url: https://packagemanager.posit.co/pypi/latest/simple # TODO: Change this URL to point to your own Package Manager PyPI URL if desired
@@ -61,15 +62,17 @@ config:
       session-shutdown-minutes: 5
   profiles:
     launcher.kubernetes.profiles.conf:
-      "*": # TODO: Adjust based on your requirements
-        # These settings are applied for all users and can be changed to suit
-        # your particular user needs. See the following resources for more information:
-        # https://github.com/rstudio/helm/tree/main/charts/rstudio-workbench#etcrstudiolauncherkubernetesprofilesconf
-        # https://docs.posit.co/ide/server-pro/job_launcher/kubernetes_plugin.html#kube-profiles
-        default-cpus: "1.0"
-        default-mem-mb: "2048"
-        max-cpus: "4.0"
-        max-mem-mb: "8192"
+      # Written as a list so that the sections keep the order you list them in:
+      # when several sections match a user, the last one wins.
+      - "*": # TODO: Adjust based on your requirements
+          # These settings are applied for all users and can be changed to suit
+          # your particular user needs. See the following resources for more information:
+          # https://github.com/rstudio/helm/tree/main/charts/rstudio-workbench#etcrstudiolauncherkubernetesprofilesconf
+          # https://docs.posit.co/ide/server-pro/job_launcher/kubernetes_plugin.html#kube-profiles
+          default-cpus: "1.0"
+          default-mem-mb: "2048"
+          max-cpus: "4.0"
+          max-mem-mb: "8192"
   secret:
     database.conf:
       provider: "postgresql"
