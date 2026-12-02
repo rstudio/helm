@@ -2,53 +2,16 @@
 
 ## 0.23.0
 
-- **BREAKING**: two chart defaults in `values.yaml` are now lists, and Helm replaces a list default
-  as a whole instead of merging into it. Values that relied on that merge now fail at render time,
-  before anything is changed in the cluster:
-  - `config.session.repos.conf` must have a `CRAN` entry. A map with only other repositories
-    (`Internal: https://...`) used to get the default `CRAN` merged in. Add `CRAN` yourself.
-  - Every `cluster` in `config.server.launcher.conf` must have a `name` and a `type`. A map with
-    only other options (`allowed-groups: ...`) used to get the default `name: Kubernetes` and
-    `type: Kubernetes` merged in. Add both yourself.
-
-  A map that already has these entries renders as before. Helm prints `Ignoring non-table value`
-  for it, because the map replaces a list default.
-- Order-sensitive config files can be written as a list to keep their order. A map is always
-  rendered sorted by name, which can change how Workbench reads these files: in `profiles`, for
-  example, the last matching section wins. The order-sensitive files are `profiles`,
-  `launcher.*.profiles.conf`, `launcher.*.resources.conf` and `repos.conf`, wherever they are
-  placed. Write each section or entry as a list item:
-
-  ```yaml
-  config:
-    server:
-      profiles:
-        - "*": {session-limit: 2}
-        - "@analysts": {session-limit: 5}
-  ```
-
-  These files still accept a map, but NOTES prints a warning.
-- Any other `.ini` file in `config.server`, `config.session` or `config.profiles` written as a list
-  now fails with an error that shows how to write it as a map. A list there used to render
-  unusable output and drop the chart's defaults for that file.
-- A list inside an `.ini` section is now written comma-separated (`container-images=a,b`) instead of
-  Go's `[a b]`. At the top level of a file, a list still repeats the key (`www-allow-origin`), and a
-  list of maps still repeats the section (several `[cluster]` sections in `launcher.conf`).
-- Values `.ini` can't represent now fail instead of rendering as Go syntax: a map as an option
-  inside a section, and a list holding maps or lists inside a section.
-- In `config.profiles`, `[*]` may appear only once. When a list has no `[*]` entry, the chart's
-  `[*]` defaults (session image settings, and the default `job-json-overrides` with
-  `launcher.useTemplates=false`) are added at the top.
-- Files in `config.server` and `config.session` that aren't `.ini` (`r-versions`, `notifications.conf`
-  and `*.json`) must now be written as strings. A map or a list rendered them as `.ini`, which
-  Workbench can't read, so it now fails with what to do instead. `r-versions` belongs in
-  `config.session`, because Kubernetes sessions read it too. `notifications.conf` belongs in
-  `config.session`, because sessions read it; in `config.server` it now fails.
-- Fixed NOTES failing when `config.profiles` is `null`.
-- Fixed the README's `config.profiles` example, which claimed that `[*]` arrays are appended into
-  other sections. Only `job-json-overrides` are.
-- Rendered config files change only where a list sat inside a section, and in blank lines in
-  `config.profiles` files. The config checksums change, so pods restart once on upgrade.
+- **BREAKING**: `config.session.repos.conf` must now include a `CRAN` entry, and every `cluster` in
+  `config.server.launcher.conf` must include a `name` and a `type`. Both defaults in `values.yaml`
+  are now lists, which Helm replaces instead of merging into, so values that relied on the default
+  being merged in now fail at render time. Add the missing entries to your values.
+- Order-sensitive config files (`profiles`, `launcher.*.profiles.conf`, `launcher.*.resources.conf`
+  and `repos.conf`) can now be written as a list, which keeps the order written. A map still works,
+  with a warning in NOTES. See "How values become `.ini` files" in the README.
+- Config files that Workbench can't read now fail at render time, with an error that says how to
+  fix them, instead of rendering an unusable file.
+- Config checksums change, so pods restart once on upgrade.
 - Update the `rstudio-library` dependency to 0.1.38.
 
 ## 0.22.11
