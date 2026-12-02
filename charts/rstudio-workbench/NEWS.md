@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.23.0
+
+- **BREAKING**: the chart now rejects two kinds of config that used to render. Both fail at render
+  time, before anything changes in the cluster:
+  - `config.session.repos.conf` must include a `CRAN` entry. Its default in `values.yaml` is now a
+    list, which Helm replaces instead of merging into, so a `repos.conf` that relied on the default
+    `CRAN` being merged in now fails. Add `CRAN` to your values.
+  - `config.profiles` only takes `launcher.*.profiles.conf` files. Move any other file there, such
+    as `launcher.kubernetes.resources.conf`, to `config.server`, where it renders the same.
+- Order-sensitive config files (`profiles`, `launcher.*.profiles.conf`, `launcher.*.resources.conf`
+  and `repos.conf`) can now be written as a list, which keeps the order written. A map still works,
+  with a warning in NOTES. See "How values become `.ini` files" in the README.
+- Config files that Workbench can't read now fail at render time, with an error that says how to
+  fix them, instead of rendering an unusable file. So does a file name set in more than one of
+  `config.server`, `config.serverDcf` and `config.profiles`, and `notifications.conf` in
+  `config.server`, which sessions on Kubernetes never saw.
+- Config checksums change, so pods restart once on upgrade.
+- Update the `rstudio-library` dependency to 0.1.39.
+
 ## 0.22.11
 
 - Add a namespaced `configmaps` rule (`create`, `get`, `list`, `patch`, `delete`) to the Launcher's Role, from `rstudio-library` 0.1.38. The Job Launcher Kubernetes plugin uses it for the `kubernetesConfigMapFiles` mount type, which mounts inline files into session pods from a per-job ConfigMap that is deleted with the Job. The plugin reports the `supportsConfigMapFiles` capability only when it is granted these permissions. Without the rule the plugin works as before.
