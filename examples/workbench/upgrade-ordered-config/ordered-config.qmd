@@ -33,6 +33,9 @@ that lists each file to rewrite.
 From chart version 0.23.0, `config.session.repos.conf` must include a `CRAN` entry. The chart's default is now a list,
 and Helm replaces a list default as a whole instead of merging into it. A `repos.conf` that relied on the default
 `CRAN` being merged in fails when the chart is rendered, before anything changes in the cluster.
+
+`config.profiles` also only takes `launcher.*.profiles.conf` files from chart version 0.23.0. Move any other file there,
+such as `launcher.kubernetes.resources.conf`, to `config.server`, where it renders the same.
 :::
 
 ```yaml
