@@ -307,7 +307,7 @@ tests:
       - exists:
           path: data["rsession.conf"]
 
-  # -- launcher.conf [cluster]: a list default in values.yaml, and name and type are required
+  # -- launcher.conf [cluster]: a map default in values.yaml, as before
   - it: should render the default [cluster] when launcher.conf doesn't set one
     template: configmap-general.yaml
     documentIndex: 0
@@ -315,6 +315,20 @@ tests:
       - matchRegex:
           path: data["launcher.conf"]
           pattern: "^\\[cluster\\]\\nname=Kubernetes\\ntype=Kubernetes\\n\\n\\[server\\]"
+
+  - it: should merge the default [cluster] into a cluster map
+    template: configmap-general.yaml
+    documentIndex: 0
+    set:
+      config:
+        server:
+          launcher.conf:
+            cluster:
+              allowed-groups: rstudio-users
+    asserts:
+      - matchRegex:
+          path: data["launcher.conf"]
+          pattern: "^\\[cluster\\]\\nallowed-groups=rstudio-users\\nname=Kubernetes\\ntype=Kubernetes\\n\\n\\[server\\]"
 
   - it: should replace the default [cluster] with a list of clusters
     template: configmap-general.yaml
@@ -329,47 +343,6 @@ tests:
       - matchRegex:
           path: data["launcher.conf"]
           pattern: "^\\[cluster\\]\\nname=Local\\ntype=Local\\n\\n\\[server\\]"
-
-  - it: should replace the default [cluster] with a cluster map that has a name and a type
-    template: configmap-general.yaml
-    documentIndex: 0
-    set:
-      config:
-        server:
-          launcher.conf:
-            cluster:
-              name: Other
-              type: Kubernetes
-              allowed-groups: rstudio-users
-    asserts:
-      - matchRegex:
-          path: data["launcher.conf"]
-          pattern: "^\\[cluster\\]\\nallowed-groups=rstudio-users\\nname=Other\\ntype=Kubernetes\\n\\n\\[server\\]"
-
-  - it: should fail on a cluster map without a type, which no longer merges with the default
-    template: configmap-session.yaml
-    set:
-      config:
-        server:
-          launcher.conf:
-            cluster:
-              name: Other
-    asserts:
-      - failedTemplate:
-          errorPattern: "config.server.launcher.conf: every cluster needs a name and a type."
-
-  - it: should fail when one cluster in a list has no name
-    template: configmap-session.yaml
-    set:
-      config:
-        server:
-          launcher.conf:
-            cluster:
-              - {name: Kubernetes, type: Kubernetes}
-              - {type: Local}
-    asserts:
-      - failedTemplate:
-          errorPattern: "config.server.launcher.conf: every cluster needs a name and a type."
 
   - it: should omit [cluster] when it is null
     template: configmap-general.yaml

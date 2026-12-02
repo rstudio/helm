@@ -381,9 +381,11 @@ sessions inside the Workbench pod, where they compete with Workbench for CPU and
 Helm merges maps key by key, both into the chart's defaults and across several values files
 (`-f base.yaml -f prod.yaml`). A list replaces the earlier value as a whole. This matters in two places:
 
-- **Chart defaults that are lists.** `config.session.repos.conf` and the `cluster` of `config.server.launcher.conf`
-  are lists in `values.yaml`, so setting either one replaces the default instead of adding to it. The chart never
-  fills in what you leave out. It fails if `repos.conf` has no `CRAN` entry, or if a cluster has no `name` or `type`.
+- **Chart defaults.** `config.session.repos.conf` is a list in `values.yaml`, so setting it replaces the default
+  instead of adding to it. The chart doesn't fill in what you leave out: it fails if `repos.conf` has no `CRAN`
+  entry. The default `cluster` of `config.server.launcher.conf` is a map, so a `cluster` map is merged with it, and
+  a list of clusters replaces it. Helm prints `cannot overwrite table with non table` for that list, which is
+  harmless.
 - **Several values files.** Once a file is a list, a later values file can't change just one section: it has to
   repeat the whole file. Keep each order-sensitive file in one values file, or write it as a map if you rely on
   overriding single sections, as long as the sorted order gives the result you want.

@@ -637,8 +637,8 @@ config:
         thread-pool-size: 4
         enable-debug-logging: 0
       cluster:
-        - name: Kubernetes
-          type: Kubernetes
+        name: Kubernetes
+        type: Kubernetes
     jupyter.conf:
       jupyter-exe: /usr/local/bin/jupyter
       labs-enabled: 1
