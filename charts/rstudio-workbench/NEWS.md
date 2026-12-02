@@ -2,10 +2,9 @@
 
 ## 0.23.0
 
-- **BREAKING**: `config.session.repos.conf` must now include a `CRAN` entry, and every `cluster` in
-  `config.server.launcher.conf` must include a `name` and a `type`. Both defaults in `values.yaml`
-  are now lists, which Helm replaces instead of merging into, so values that relied on the default
-  being merged in now fail at render time. Add the missing entries to your values.
+- **BREAKING**: `config.session.repos.conf` must now include a `CRAN` entry. Its default in
+  `values.yaml` is now a list, which Helm replaces instead of merging into, so a `repos.conf` that
+  relied on the default `CRAN` being merged in now fails at render time. Add `CRAN` to your values.
 - Order-sensitive config files (`profiles`, `launcher.*.profiles.conf`, `launcher.*.resources.conf`
   and `repos.conf`) can now be written as a list, which keeps the order written. A map still works,
   with a warning in NOTES. See "How values become `.ini` files" in the README.

@@ -813,13 +813,10 @@ app.kubernetes.io/instance: {{ .Release.Name }}
     2. A file name is in only one of config.server, config.serverDcf and config.profiles: all three
        are written to the same ConfigMap, where the last copy silently wins.
     3. Only order-sensitive .ini files (table 2) are written as a list.
-    4. The entries Workbench requires are present. Two chart defaults in values.yaml are lists
-       (config.session.repos.conf and the cluster of config.server.launcher.conf), and Helm
-       replaces a list default as a whole instead of merging into it, so a value that leaves out a
-       required entry no longer gets it from the default:
-         - repos.conf needs a CRAN entry: Workbench ignores the file without one.
-         - every [cluster] in launcher.conf needs a name and a type.
-       A string is used as-is, and null omits the file or the section.
+    4. config.session.repos.conf has a CRAN entry: Workbench ignores the file without one. Its
+       default in values.yaml is a list, and Helm replaces a list default as a whole instead of
+       merging into it, so a value that leaves CRAN out no longer gets it from the default. A
+       string is used as-is, and null omits the file.
 */ -}}
 {{- define "rstudio-workbench.config.validate" -}}
 {{- $config := .Values.config }}
@@ -864,15 +861,6 @@ app.kubernetes.io/instance: {{ .Release.Name }}
   {{- end }}
   {{- if not $hasCran }}
     {{- fail "\n\nconfig.session.repos.conf has no CRAN entry, and Workbench ignores a repos.conf without one. Setting repos.conf replaces the chart's default instead of adding to it, so include CRAN yourself (the default is `- CRAN: https://packagemanager.posit.co/cran/__linux__/noble/latest`). Set repos.conf to null to omit the file." }}
-  {{- end }}
-{{- end }}
-{{- $launcherConf := get (default dict $config.server) "launcher.conf" }}
-{{- if and (kindIs "map" $launcherConf) (hasKey $launcherConf "cluster") }}
-  {{- $clusters := get $launcherConf "cluster" }}
-  {{- range $cluster := (kindIs "slice" $clusters | ternary $clusters (list $clusters)) }}
-    {{- if not (and (kindIs "map" $cluster) (get $cluster "name") (get $cluster "type")) }}
-      {{- fail "\n\nconfig.server.launcher.conf: every cluster needs a name and a type. Setting cluster replaces the chart's default instead of adding to it, so include both yourself (the default is `- {name: Kubernetes, type: Kubernetes}`). Set cluster to null to omit the section." }}
-    {{- end }}
   {{- end }}
 {{- end }}
 {{- end }}
