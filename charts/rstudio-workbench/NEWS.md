@@ -2,6 +2,17 @@
 
 ## 0.23.0
 
+- **BREAKING**: two chart defaults in `values.yaml` are now lists, and Helm replaces a list default
+  as a whole instead of merging into it. Values that relied on that merge now fail at render time,
+  before anything is changed in the cluster:
+  - `config.session.repos.conf` must have a `CRAN` entry. A map with only other repositories
+    (`Internal: https://...`) used to get the default `CRAN` merged in. Add `CRAN` yourself.
+  - Every `cluster` in `config.server.launcher.conf` must have a `name` and a `type`. A map with
+    only other options (`allowed-groups: ...`) used to get the default `name: Kubernetes` and
+    `type: Kubernetes` merged in. Add both yourself.
+
+  A map that already has these entries renders as before. Helm prints `Ignoring non-table value`
+  for it, because the map replaces a list default.
 - Order-sensitive config files can be written as a list to keep their order. A map is always
   rendered sorted by name, which can change how Workbench reads these files: in `profiles`, for
   example, the last matching section wins. The order-sensitive files are `profiles`,
@@ -25,10 +36,6 @@
   list of maps still repeats the section (several `[cluster]` sections in `launcher.conf`).
 - Values `.ini` can't represent now fail instead of rendering as Go syntax: a map as an option
   inside a section, and a list holding maps or lists inside a section.
-- `config.session.repos.conf` is no longer set in `values.yaml`. The chart always renders a `CRAN`
-  entry with the same default URL, adding it to a map or list that has none (at the top of a
-  list). `repos.conf: null` still omits the file, and a string is used as-is (NOTES warns if it has
-  no `CRAN=` line).
 - In `config.profiles`, `[*]` may appear only once. When a list has no `[*]` entry, the chart's
   `[*]` defaults (session image settings, and the default `job-json-overrides` with
   `launcher.useTemplates=false`) are added at the top.
