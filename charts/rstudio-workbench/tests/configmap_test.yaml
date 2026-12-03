@@ -458,3 +458,14 @@ tests:
       - matchRegex:
           path: data["rserver.conf"]
           pattern: "(?m)^user-provisioning-enabled=0$"
+
+  # -- Launcher job template
+  - it: should indent workingDir continuation lines in the default job.tpl
+    template: configmap-general.yaml
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-rstudio-workbench-templates
+    asserts:
+      - matchRegex:
+          path: data["job.tpl"]
+          pattern: 'workingDir: \{\{ toYaml \.Job\.workingDirectory \| indent 10 \| trimPrefix \(repeat 10 " "\) \}\}'
