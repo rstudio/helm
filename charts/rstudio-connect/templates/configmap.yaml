@@ -4,6 +4,10 @@ kind: ConfigMap
 metadata:
   name: {{ include "rstudio-connect.fullname" . }}-config
   namespace: {{ $.Release.Namespace }}
+  {{- with include "rstudio-connect.commonLabels" . | trim }}
+  labels:
+    {{- . | nindent 4 }}
+  {{- end }}
 data:
   rstudio-connect.gcfg: |
     {{- include "rstudio-connect.config" . | nindent 4 }}
@@ -15,10 +19,17 @@ data:
 {{- if .Values.backends.kubernetes.enabled }}
   job.yaml: |
 {{- include "rstudio-connect.jobBase" . | nindent 4 }}
-{{- if .Values.backends.kubernetes.defaultResourceServiceBase }}
-  {{- $serviceBase := deepCopy .Values.backends.kubernetes.defaultResourceServiceBase }}
+{{- if include "rstudio-connect.serviceBaseEnabled" . }}
+  {{- $serviceBase := deepCopy (default (dict) .Values.backends.kubernetes.defaultResourceServiceBase) }}
   {{- if not (hasKey $serviceBase "apiVersion") }}
     {{- $_ := set $serviceBase "apiVersion" "v1" }}
+  {{- end }}
+  {{- /* Content services also get commonLabels. Labels in defaultResourceServiceBase win. */}}
+  {{- $commonLabels := fromYaml (include "rstudio-connect.commonLabels" .) }}
+  {{- if $commonLabels }}
+    {{- $svcMeta := default (dict) $serviceBase.metadata }}
+    {{- $_ := set $svcMeta "labels" (merge (default (dict) $svcMeta.labels) $commonLabels) }}
+    {{- $_ := set $serviceBase "metadata" $svcMeta }}
   {{- end }}
   {{- if not (hasKey $serviceBase "kind") }}
     {{- $_ := set $serviceBase "kind" "Service" }}
@@ -30,6 +41,19 @@ data:
 {{- end }}
 {{- end }}
 {{- $sessionTemplate := deepCopy .Values.launcher.templateValues }}
+{{- /* Launched jobs, pods, and services also get commonLabels. Labels in launcher.templateValues win. */}}
+{{- $commonLabels := fromYaml (include "rstudio-connect.commonLabels" .) }}
+{{- if $commonLabels }}
+  {{- range $name := list "job" "pod" "service" }}
+    {{- /* A null entry in the user's values (for example `job:` with nothing under it) removes the default; recreate it so the labels are not lost. */}}
+    {{- $part := index $sessionTemplate $name }}
+    {{- if not (kindIs "map" $part) }}
+      {{- $part = dict }}
+      {{- $_ := set $sessionTemplate $name $part }}
+    {{- end }}
+    {{- $_ := set $part "labels" (merge (default (dict) $part.labels) $commonLabels) }}
+  {{- end }}
+{{- end }}
 {{- if .Values.launcher.enabled }}
   {{- /* configuration for job customization (also used below) */ -}}
     {{- /* 1 - volume */ -}}
@@ -89,6 +113,10 @@ kind: ConfigMap
 metadata:
   name: {{ include "rstudio-connect.fullname" . }}-overrides
   namespace: {{ $.Release.Namespace }}
+  {{- with include "rstudio-connect.commonLabels" . | trim }}
+  labels:
+    {{- . | nindent 4 }}
+  {{- end }}
 data:
   {{- /* configuration _files_ for job-json-overrides (uses variables from above) */ -}}
   {{- $configValue := dict "data" ($profilesConfig | deepCopy) "default" ($jobJsonDefaults | deepCopy) }}
@@ -101,6 +129,10 @@ kind: ConfigMap
 metadata:
   name: {{ include "rstudio-connect.fullname" . }}-templates
   namespace: {{ $.Release.Namespace }}
+  {{- with include "rstudio-connect.commonLabels" . | trim }}
+  labels:
+    {{- . | nindent 4 }}
+  {{- end }}
 data:
   {{- if .Values.launcher.includeTemplateValues }}
   rstudio-library-templates-data.tpl: |

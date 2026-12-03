@@ -4,6 +4,11 @@ kind: Deployment
 metadata:
   name: {{ include "rstudio-workbench.fullname" . }}
   namespace: {{ $.Release.Namespace }}
+  {{- /* Only commonLabels here. The standard chart labels are left off on purpose: adding them would change the Deployment for every existing release. */}}
+  {{- with include "rstudio-workbench.commonLabels" . | trim }}
+  labels:
+    {{- . | nindent 4 }}
+  {{- end }}
   {{- with .Values.deployment.annotations }}
   annotations:
     {{- toYaml . | nindent 4 }}
@@ -43,7 +48,7 @@ spec:
         {{- include "rstudio-workbench.pod.annotations" . | nindent 8 }}
       labels:
         {{- include "rstudio-workbench.selectorLabels" . | nindent 8 }}
-      {{- with .Values.pod.labels }}
+      {{- with merge (deepCopy (default (dict) .Values.pod.labels)) (fromYaml (include "rstudio-workbench.commonLabels" .)) }}
         {{- toYaml . | nindent 8 }}
       {{- end }}
     spec:

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.22.11
+
+- Add `commonLabels` to add custom labels to all resources rendered by the chart, including the Deployment,
+  pod template, Services, ConfigMaps, Secrets, PVCs, Ingress, and the ServiceAccount. Labels are never added to
+  Deployment selectors, so you can set them on an existing release; changing them restarts the pods. The default is empty,
+  so rendered output does not change. Values must be quoted strings. The chart fails on unquoted values, on values
+  that are not valid label values, and if `commonLabels` sets a label that the chart sets itself
+  (`app.kubernetes.io/name`, `instance`, `version`, `managed-by`, or `helm.sh/chart`).
+  `extraObjects` are not labelled.
+  Resources rendered by `rstudio-library` (license Secrets, launcher RBAC roles and bindings) do not get these labels yet.
+  Session jobs, pods, and services also get these labels when `launcher.useTemplates` is true (the default).
+  Labels in `launcher.templateValues` win. Sessions on additional Launcher clusters do not get these labels (#942).
+- `serviceMonitor.additionalLabels` is now merged with the chart labels, so a key that is also in `commonLabels` renders once.
+  `additionalLabels` wins.
+
 ## 0.22.10
 
 - Bump Workbench version to 2026.11.1

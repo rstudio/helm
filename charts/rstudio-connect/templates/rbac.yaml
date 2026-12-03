@@ -9,7 +9,7 @@
 {{- $serviceAccountName := default (include "rstudio-connect.fullname" .) .Values.rbac.serviceAccount.name }}
 {{- $serviceAccountCreate := .Values.rbac.serviceAccount.create }}
 {{- $serviceAccountAnnotations := .Values.rbac.serviceAccount.annotations }}
-{{- $serviceAccountLabels := .Values.rbac.serviceAccount.labels }}
+{{- $serviceAccountLabels := merge (deepCopy (default (dict) .Values.rbac.serviceAccount.labels)) (fromYaml (include "rstudio-connect.commonLabels" .)) }}
 {{- if .Values.launcher.enabled }}
 {{- /* Launcher mode: use the shared rstudio-library RBAC template */}}
 {{- $clusterRoleCreate := .Values.rbac.clusterRoleCreate }}
@@ -27,6 +27,10 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
   name: {{ $serviceAccountName }}
+  {{- with include "rstudio-connect.commonLabels" $ | trim }}
+  labels:
+    {{- . | nindent 4 }}
+  {{- end }}
 rules:
   - apiGroups:
       - ""
@@ -39,6 +43,10 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
   name: {{ $serviceAccountName }}
+  {{- with include "rstudio-connect.commonLabels" $ | trim }}
+  labels:
+    {{- . | nindent 4 }}
+  {{- end }}
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
@@ -70,6 +78,10 @@ kind: Role
 metadata:
   name: {{ $serviceAccountName }}
   namespace: {{ $targetNamespace }}
+  {{- with include "rstudio-connect.commonLabels" $ | trim }}
+  labels:
+    {{- . | nindent 4 }}
+  {{- end }}
 rules:
   - apiGroups:
       - ""
@@ -143,6 +155,10 @@ kind: RoleBinding
 metadata:
   name: {{ $serviceAccountName }}
   namespace: {{ $targetNamespace }}
+  {{- with include "rstudio-connect.commonLabels" $ | trim }}
+  labels:
+    {{- . | nindent 4 }}
+  {{- end }}
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role

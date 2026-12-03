@@ -2,6 +2,12 @@
 nameOverride: ""
 # -- the full name of the release (can be overridden)
 fullnameOverride: ""
+# -- Labels to add to all resources rendered by this chart, except `extraObjects` (add labels to those directly). Also added to session jobs, pods, and services when `launcher.useTemplates` is true (the default). Labels in `launcher.templateValues` win.
+# Values must be quoted strings that are valid label values. The chart fails if you set a label that it sets itself:
+# `app.kubernetes.io/name`, `app.kubernetes.io/instance`, `app.kubernetes.io/version`, `app.kubernetes.io/managed-by`, or `helm.sh/chart`.
+# Never added to Deployment selectors, so you can add or change them on an existing release.
+# Changing them restarts the pods, because the labels are also set on the pod template.
+commonLabels: {}
 
 # -- A Workbench version to override the "tag" for the server image and session-init container. Does not affect the session image tag, which is controlled by session.image.rVersion, session.image.pythonVersion, and session.image.os. Necessary until https://github.com/helm/helm/issues/8194
 versionOverride: ""

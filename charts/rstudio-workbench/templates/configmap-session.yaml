@@ -4,6 +4,10 @@ kind: ConfigMap
 metadata:
   name: {{ include "rstudio-workbench.fullname" . }}-session
   namespace: {{ $.Release.Namespace }}
+  {{- with include "rstudio-workbench.commonLabels" . | trim }}
+  labels:
+    {{- . | nindent 4 }}
+  {{- end }}
 data:
   {{- include "rstudio-library.config.ini" .Values.config.session | nindent 2 }}
 {{- if .Values.config.sessionSecret }}
@@ -16,6 +20,10 @@ metadata:
     {{- tpl ( toYaml .Values.sealedSecret.annotations ) . | nindent 4 }}
   name: {{ include "rstudio-workbench.fullname" . }}-session-secret
   namespace: {{ $.Release.Namespace }}
+  {{- with include "rstudio-workbench.commonLabels" . | trim }}
+  labels:
+    {{- . | nindent 4 }}
+  {{- end }}
 spec:
   encryptedData:
     data:
@@ -26,6 +34,10 @@ kind: Secret
 metadata:
   name: {{ include "rstudio-workbench.fullname" . }}-session-secret
   namespace: {{ $.Release.Namespace }}
+  {{- with include "rstudio-workbench.commonLabels" . | trim }}
+  labels:
+    {{- . | nindent 4 }}
+  {{- end }}
 stringData:
   {{- include "rstudio-library.config.ini" .Values.config.sessionSecret | nindent 2 }}
 {{- end }}
@@ -46,6 +58,10 @@ kind: ConfigMap
 metadata:
   name: {{ include "rstudio-workbench.fullname" . }}-session
   namespace: {{ $targetNamespace }}
+  {{- with include "rstudio-workbench.commonLabels" . | trim }}
+  labels:
+    {{- . | nindent 4 }}
+  {{- end }}
 data:
   {{- include "rstudio-library.config.ini" .Values.config.session | nindent 2 }}
 {{- if .Values.config.sessionSecret }}
@@ -58,6 +74,10 @@ metadata:
     {{- tpl ( toYaml .Values.sealedSecret.annotations ) . | nindent 4 }}
   name: {{ include "rstudio-workbench.fullname" . }}-session-secret
   namespace: {{ $targetNamespace }}
+  {{- with include "rstudio-workbench.commonLabels" . | trim }}
+  labels:
+    {{- . | nindent 4 }}
+  {{- end }}
 spec:
   encryptedData:
     data:
@@ -68,6 +88,10 @@ kind: Secret
 metadata:
   name: {{ include "rstudio-workbench.fullname" . }}-session-secret
   namespace: {{ $targetNamespace }}
+  {{- with include "rstudio-workbench.commonLabels" . | trim }}
+  labels:
+    {{- . | nindent 4 }}
+  {{- end }}
 stringData:
   {{- include "rstudio-library.config.ini" .Values.config.sessionSecret | nindent 2 }}
 {{- end }}

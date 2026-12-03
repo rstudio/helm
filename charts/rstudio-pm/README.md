@@ -1,6 +1,6 @@
 # Posit Package Manager
 
-![Version: 0.20.9](https://img.shields.io/badge/Version-0.20.9-informational?style=flat-square) ![AppVersion: 2026.11.2](https://img.shields.io/badge/AppVersion-2026.11.2-informational?style=flat-square)
+![Version: 0.20.10](https://img.shields.io/badge/Version-0.20.10-informational?style=flat-square) ![AppVersion: 2026.11.2](https://img.shields.io/badge/AppVersion-2026.11.2-informational?style=flat-square)
 
 #### _Official Helm chart for Posit Package Manager_
 
@@ -39,11 +39,11 @@ To ensure a stable production deployment:
 
 ## Installing the chart
 
-To install the chart with the release name `my-release` at version 0.20.9:
+To install the chart with the release name `my-release` at version 0.20.10:
 
 ```{.bash}
 helm repo add rstudio https://helm.rstudio.com
-helm upgrade --install my-release rstudio/rstudio-pm --version=0.20.9
+helm upgrade --install my-release rstudio/rstudio-pm --version=0.20.10
 ```
 
 To explore other chart versions, look at:
@@ -196,6 +196,47 @@ awsSecretAccessKey: your-secret-access-key
 Bear in mind that static, long-lived credentials are the least secure option and
 should be avoided if at all possible.
 
+## Labels
+
+Use `commonLabels` to add your own labels to every resource that this chart creates.
+
+To use a different value on one kind of resource, set the same key in that resource's own labels value. That resource uses its own value. Every other resource still uses `commonLabels`.
+
+For example:
+
+```yaml
+commonLabels:
+  team: data
+pod:
+  labels:
+    team: web
+```
+
+gives:
+
+```text
+Resource                      team label
+----------------------------  ----------
+Deployment                    data
+Service                       data
+ConfigMaps and Secrets        data
+Package Manager server pods   web    <- from pod.labels
+```
+
+These resources have their own labels value:
+
+| Resource | Its own labels value |
+|---|---|
+| Package Manager server pods | `pod.labels` |
+| ServiceMonitor | `serviceMonitor.additionalLabels` |
+
+- Values must be quoted strings, for example `costcenter: "0012345"`. Unquoted numbers and words like `yes` can change when Helm reads them, so the chart fails on them.
+  On the command line, use `--set-string` instead of `--set`. In Argo CD, set `forceString: true` on the Helm parameter.
+- Keys and values must be valid Kubernetes labels. For example, a value has 63 characters or fewer.
+- The chart fails if `commonLabels` sets a label that the chart sets itself, such as `app.kubernetes.io/name`.
+- The labels are never added to the Deployment selector, so you can change them on an existing release. Changing them restarts the pods.
+- These resources do not get the labels: `extraObjects` and license Secrets.
+
 ## General principles
 
 - In most places, we opt to pass Helm values over configmaps. We translate these into the valid `.gcfg` file format
@@ -221,6 +262,7 @@ The Helm `config` values are converted into the `rstudio-pm.gcfg` service config
 | awsAccessKeyId | bool | `false` | awsAccessKeyId is the access key id for s3 access, used also to gate file creation |
 | awsSecretAccessKey | string | `nil` | awsSecretAccessKey is the secret access key, needs to be filled if access_key_id is |
 | command | bool | `false` | command is the pod's run command. By default, it uses the container's default |
+| commonLabels | object | `{}` | Labels to add to all resources rendered by this chart, except `extraObjects` (add labels to those directly). Values must be quoted strings that are valid label values. The chart fails if you set a label that it sets itself: `app.kubernetes.io/name`, `app.kubernetes.io/instance`, `app.kubernetes.io/version`, `app.kubernetes.io/managed-by`, or `helm.sh/chart`. Never added to Deployment selectors, so you can add or change them on an existing release. Changing them restarts the pods, because the labels are also set on the pod template. |
 | config | object | `{"HTTP":{"Listen":":4242"},"Metrics":{"Enabled":true}}` | config is a nested map of maps that generates the rstudio-pm.gcfg file |
 | enableMigration | bool | `false` | Enable migrations for shared storage (if necessary) using Helm hooks. |
 | enableSandboxing | bool | `true` | Enable sandboxing of Git builds, which requires elevated security privileges for the Package Manager container. |

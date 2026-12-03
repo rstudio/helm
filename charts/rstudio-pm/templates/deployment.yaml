@@ -4,6 +4,11 @@ kind: Deployment
 metadata:
   name: {{ include "rstudio-pm.fullname" . }}
   namespace: {{ $.Release.Namespace }}
+  {{- /* Only commonLabels here. The standard chart labels are left off on purpose: adding them would change the Deployment for every existing release. */}}
+  {{- with include "rstudio-pm.commonLabels" . | trim }}
+  labels:
+    {{- . | nindent 4 }}
+  {{- end }}
 spec:
   strategy:
     type: {{ .Values.strategy.type }}
@@ -33,7 +38,7 @@ spec:
         {{- include "rstudio-pm.pod.annotations" . | nindent 8 }}
       labels:
         {{- include "rstudio-pm.selectorLabels" . | nindent 8 }}
-        {{- with .Values.pod.labels }}
+        {{- with merge (deepCopy (default (dict) .Values.pod.labels)) (fromYaml (include "rstudio-pm.commonLabels" .)) }}
           {{- toYaml . | nindent 8 }}
         {{- end }}
     spec:

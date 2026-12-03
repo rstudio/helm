@@ -5,6 +5,10 @@ kind: ConfigMap
 metadata:
   name: {{ include "rstudio-connect.fullname" . }}-prestart
   namespace: {{ $.Release.Namespace }}
+  {{- with include "rstudio-connect.commonLabels" . | trim }}
+  labels:
+    {{- . | nindent 4 }}
+  {{- end }}
 data:
   prestart.bash: |
     {{- .Files.Get "prestart.bash" | nindent 4 }}

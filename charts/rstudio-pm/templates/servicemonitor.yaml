@@ -5,7 +5,12 @@ metadata:
   name: {{ include "rstudio-pm.fullname" . }}
   namespace: {{ .Values.serviceMonitor.namespace | default .Release.Namespace }}
   labels:
-    {{- include "rstudio-pm.labels" . | nindent 4 }}
+    {{- /* Skip chart labels that additionalLabels also sets, so no key renders twice; additionalLabels wins. Output is otherwise unchanged. */}}
+    {{- range $line := splitList "\n" (include "rstudio-pm.labels" .) }}
+    {{- if and $line (not (hasKey ($.Values.serviceMonitor.additionalLabels | default (dict)) (first (splitList ": " $line)))) }}
+    {{- $line | nindent 4 }}
+    {{- end }}
+    {{- end }}
   {{- if .Values.serviceMonitor.additionalLabels }}
     {{- toYaml .Values.serviceMonitor.additionalLabels | nindent 4 }}
   {{- end }}

@@ -41,6 +41,41 @@ helm.sh/chart: {{ include "rstudio-connect.chart" . }}
 app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
 {{- end }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
+{{- include "rstudio-connect.commonLabels" . }}
+{{- end }}
+
+{{/*
+Labels from .Values.commonLabels, one "key: value" per line.
+Fails if commonLabels sets a label the chart sets itself: a duplicate key is invalid YAML, and on the
+pod template it can stop the pod labels from matching the Deployment selector.
+Fails if a value is not a quoted string, or is not a valid Kubernetes label value.
+*/}}
+{{- define "rstudio-connect.commonLabels" -}}
+{{- $reserved := list "app.kubernetes.io/name" "app.kubernetes.io/instance" "app.kubernetes.io/version" "app.kubernetes.io/managed-by" "helm.sh/chart" }}
+{{- range $key, $value := .Values.commonLabels }}
+{{- if has $key $reserved }}
+{{- fail (printf "\n\ncommonLabels cannot set %q, because the chart sets this label itself." $key) }}
+{{- end }}
+{{- /* Kubernetes label key: optional DNS subdomain prefix (253 characters or fewer) and "/", then a name of 1 to 63 characters. */}}
+{{- $parts := splitList "/" $key }}
+{{- $name := last $parts }}
+{{- $badKey := or (gt (len $parts) 2) (gt (len $name) 63) (not (regexMatch "^[A-Za-z0-9]([-A-Za-z0-9_.]*[A-Za-z0-9])?$" $name)) }}
+{{- if eq (len $parts) 2 }}
+{{- $prefix := first $parts }}
+{{- $badKey = or $badKey (gt (len $prefix) 253) (not (regexMatch "^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$" $prefix)) }}
+{{- end }}
+{{- if $badKey }}
+{{- fail (printf "\n\ncommonLabels key %q is not a valid label key. Use an optional DNS prefix and /, then a name of 63 characters or fewer: letters, numbers, -, _, and ., starting and ending with a letter or number." $key) }}
+{{- end }}
+{{- /* Helm parses values before the chart sees them (0012345 becomes 5349, yes becomes true), so only quoted strings are safe. */}}
+{{- if not (kindIs "string" $value) }}
+{{- fail (printf "\n\ncommonLabels.%s must be a quoted string, for example %s: \"1234\". Unquoted numbers and words like yes can change when Helm reads them." $key $key) }}
+{{- end }}
+{{- if or (gt (len $value) 63) (not (regexMatch "^(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])?$" $value)) }}
+{{- fail (printf "\n\ncommonLabels.%s value %q is not a valid label value. Use 63 characters or fewer: letters, numbers, -, _, and ., starting and ending with a letter or number." $key $value) }}
+{{- end }}
+{{ $key }}: {{ $value | quote }}
+{{- end }}
 {{- end }}
 
 {{/*
@@ -103,7 +138,7 @@ app.kubernetes.io/instance: {{ .Release.Name }}
       {{- end }}
     {{- end }}
     {{- $_ := set $kubernetesSettingsDict "DefaultResourceJobBase" (default "/etc/rstudio-connect/job.yaml" (dig "Kubernetes" "DefaultResourceJobBase" "" .Values.config)) }}
-    {{- if .Values.backends.kubernetes.defaultResourceServiceBase }}
+    {{- if include "rstudio-connect.serviceBaseEnabled" . }}
       {{- $_ := set $kubernetesSettingsDict "DefaultResourceServiceBase" (default "/etc/rstudio-connect/service.yaml" (dig "Kubernetes" "DefaultResourceServiceBase" "" .Values.config)) }}
     {{- end }}
     {{- /* When the default init container is enabled, default ConnectRuntimeDir to
@@ -154,6 +189,15 @@ app.kubernetes.io/instance: {{ .Release.Name }}
   then adds the init container, content container, and shared volume
   when defaultInitContainer.enabled is true.
 */}}
+{{/*
+Whether Connect gets a content Service base (service.yaml). It is needed when
+defaultResourceServiceBase is set, and also when commonLabels is set, so that
+content Services get the labels.
+*/}}
+{{- define "rstudio-connect.serviceBaseEnabled" -}}
+{{- if or .Values.backends.kubernetes.defaultResourceServiceBase .Values.commonLabels -}}true{{- end -}}
+{{- end -}}
+
 {{- define "rstudio-connect.jobBase" -}}
   {{- $jobBase := deepCopy (default (dict) .Values.backends.kubernetes.defaultResourceJobBase) }}
   {{- /* ensure top-level fields */}}
@@ -279,6 +323,20 @@ app.kubernetes.io/instance: {{ .Release.Name }}
     {{- if not $hasVolume }}
       {{- $_ := set $podSpec "volumes" (append $existingVolumes $rscVolume) }}
     {{- end }}
+  {{- end }}
+  {{- /* Content jobs and their pods also get commonLabels. Labels in defaultResourceJobBase win. */}}
+  {{- $commonLabels := fromYaml (include "rstudio-connect.commonLabels" .) }}
+  {{- if $commonLabels }}
+    {{- $jobMeta := default (dict) $jobBase.metadata }}
+    {{- $_ := set $jobMeta "labels" (merge (default (dict) $jobMeta.labels) $commonLabels) }}
+    {{- $_ := set $jobBase "metadata" $jobMeta }}
+    {{- $spec := default (dict) $jobBase.spec }}
+    {{- $template := default (dict) $spec.template }}
+    {{- $podMeta := default (dict) $template.metadata }}
+    {{- $_ := set $podMeta "labels" (merge (default (dict) $podMeta.labels) $commonLabels) }}
+    {{- $_ := set $template "metadata" $podMeta }}
+    {{- $_ := set $spec "template" $template }}
+    {{- $_ := set $jobBase "spec" $spec }}
   {{- end }}
   {{- toYaml $jobBase }}
 {{- end -}}

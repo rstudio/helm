@@ -541,6 +541,41 @@ helm.sh/chart: {{ include "rstudio-workbench.chart" . }}
 app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
 {{- end }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
+{{- include "rstudio-workbench.commonLabels" . }}
+{{- end }}
+
+{{/*
+Labels from .Values.commonLabels, one "key: value" per line.
+Fails if commonLabels sets a label the chart sets itself: a duplicate key is invalid YAML, and on the
+pod template it can stop the pod labels from matching the Deployment selector.
+Fails if a value is not a quoted string, or is not a valid Kubernetes label value.
+*/}}
+{{- define "rstudio-workbench.commonLabels" -}}
+{{- $reserved := list "app.kubernetes.io/name" "app.kubernetes.io/instance" "app.kubernetes.io/version" "app.kubernetes.io/managed-by" "helm.sh/chart" }}
+{{- range $key, $value := .Values.commonLabels }}
+{{- if has $key $reserved }}
+{{- fail (printf "\n\ncommonLabels cannot set %q, because the chart sets this label itself." $key) }}
+{{- end }}
+{{- /* Kubernetes label key: optional DNS subdomain prefix (253 characters or fewer) and "/", then a name of 1 to 63 characters. */}}
+{{- $parts := splitList "/" $key }}
+{{- $name := last $parts }}
+{{- $badKey := or (gt (len $parts) 2) (gt (len $name) 63) (not (regexMatch "^[A-Za-z0-9]([-A-Za-z0-9_.]*[A-Za-z0-9])?$" $name)) }}
+{{- if eq (len $parts) 2 }}
+{{- $prefix := first $parts }}
+{{- $badKey = or $badKey (gt (len $prefix) 253) (not (regexMatch "^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$" $prefix)) }}
+{{- end }}
+{{- if $badKey }}
+{{- fail (printf "\n\ncommonLabels key %q is not a valid label key. Use an optional DNS prefix and /, then a name of 63 characters or fewer: letters, numbers, -, _, and ., starting and ending with a letter or number." $key) }}
+{{- end }}
+{{- /* Helm parses values before the chart sees them (0012345 becomes 5349, yes becomes true), so only quoted strings are safe. */}}
+{{- if not (kindIs "string" $value) }}
+{{- fail (printf "\n\ncommonLabels.%s must be a quoted string, for example %s: \"1234\". Unquoted numbers and words like yes can change when Helm reads them." $key $key) }}
+{{- end }}
+{{- if or (gt (len $value) 63) (not (regexMatch "^(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])?$" $value)) }}
+{{- fail (printf "\n\ncommonLabels.%s value %q is not a valid label value. Use 63 characters or fewer: letters, numbers, -, _, and ., starting and ending with a letter or number." $key $value) }}
+{{- end }}
+{{ $key }}: {{ $value | quote }}
+{{- end }}
 {{- end }}
 
 {{/*

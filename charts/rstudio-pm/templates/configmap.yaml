@@ -4,6 +4,10 @@ kind: ConfigMap
 metadata:
   name: {{ include "rstudio-pm.fullname" . }}-config
   namespace: {{ $.Release.Namespace }}
+  {{- with include "rstudio-pm.commonLabels" . | trim }}
+  labels:
+    {{- . | nindent 4 }}
+  {{- end }}
 data:
   rstudio-pm.gcfg: |
 {{ include "rstudio-pm.config" . | indent 4 }}

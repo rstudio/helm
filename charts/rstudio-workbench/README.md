@@ -1,6 +1,6 @@
 # Posit Workbench
 
-![Version: 0.22.10](https://img.shields.io/badge/Version-0.22.10-informational?style=flat-square) ![AppVersion: 2026.11.1](https://img.shields.io/badge/AppVersion-2026.11.1-informational?style=flat-square)
+![Version: 0.22.11](https://img.shields.io/badge/Version-0.22.11-informational?style=flat-square) ![AppVersion: 2026.11.1](https://img.shields.io/badge/AppVersion-2026.11.1-informational?style=flat-square)
 
 #### _Official Helm chart for Posit Workbench_
 
@@ -39,11 +39,11 @@ To ensure a stable production deployment:
 
 ## Installing the chart
 
-To install the chart with the release name `my-release` at version 0.22.10:
+To install the chart with the release name `my-release` at version 0.22.11:
 
 ```{.bash}
 helm repo add rstudio https://helm.rstudio.com
-helm upgrade --install my-release rstudio/rstudio-workbench --version=0.22.10
+helm upgrade --install my-release rstudio/rstudio-workbench --version=0.22.11
 ```
 
 To explore other chart versions, look at:
@@ -251,6 +251,53 @@ version and its documentation, overriding the bundled version.
 Changing `components.positron.version` updates the init container spec on the
 Workbench pod and triggers a pod rollout. This is not a zero-downtime,
 session-only operation.
+
+## Labels
+
+Use `commonLabels` to add your own labels to every resource that this chart creates, and to the session jobs, pods, and Services that Workbench launches.
+
+To use a different value on one kind of resource, set the same key in that resource's own labels value. That resource uses its own value. Every other resource still uses `commonLabels`.
+
+For example:
+
+```yaml
+commonLabels:
+  team: data
+pod:
+  labels:
+    team: web
+```
+
+gives:
+
+```text
+Resource                      team label
+----------------------------  ----------
+Deployment                    data
+Service                       data
+ConfigMaps and Secrets        data
+Workbench server pods         web    <- from pod.labels
+Session pods                  data
+```
+
+These resources have their own labels value:
+
+| Resource | Its own labels value |
+|---|---|
+| Workbench server pods | `pod.labels` |
+| ServiceAccount | `rbac.serviceAccount.labels` |
+| ServiceMonitor | `serviceMonitor.additionalLabels` |
+| Session jobs | `launcher.templateValues.job.labels` |
+| Session pods | `launcher.templateValues.pod.labels` |
+| Session Services | `launcher.templateValues.service.labels` |
+
+- Values must be quoted strings, for example `costcenter: "0012345"`. Unquoted numbers and words like `yes` can change when Helm reads them, so the chart fails on them.
+  On the command line, use `--set-string` instead of `--set`. In Argo CD, set `forceString: true` on the Helm parameter.
+- Keys and values must be valid Kubernetes labels. For example, a value has 63 characters or fewer.
+- The chart fails if `commonLabels` sets a label that the chart sets itself, such as `app.kubernetes.io/name`.
+- The labels are never added to the Deployment selector, so you can change them on an existing release. Changing them restarts the pods.
+- Session jobs do not get the labels when `launcher.useTemplates` is `false`, or when they run on an additional Launcher cluster ([#942](https://github.com/rstudio/helm/issues/942)).
+- These resources do not get the labels: `extraObjects`, license Secrets, and the launcher Role, RoleBinding, and ClusterRole.
 
 ## General principles
 
@@ -758,6 +805,7 @@ When combining `sealedSecret.enabled=true` with rootless mode (`pod.runAsRoot=fa
 | chronicleAgent.workbenchApiKey.value | string | `""` | Workbench API key as a raw string to set as the `CHRONICLE_WORKBENCH_APIKEY` environment variable    (not recommended) |
 | chronicleAgent.workbenchApiKey.valueFrom | object | `{}` | Workbench API key as a `valueFrom` reference (ex. a Kubernetes Secret reference) to set as the    `CHRONICLE_WORKBENCH_APIKEY` environment variable (recommended) |
 | command | list | `[]` | command is the pod container's run command. When unset, the container's default command (`supervisord`) is used, which supports both root and non-root (`serviceAccountUser`) operation. |
+| commonLabels | object | `{}` | Labels to add to all resources rendered by this chart, except `extraObjects` (add labels to those directly). Also added to session jobs, pods, and services when `launcher.useTemplates` is true (the default). Labels in `launcher.templateValues` win. Values must be quoted strings that are valid label values. The chart fails if you set a label that it sets itself: `app.kubernetes.io/name`, `app.kubernetes.io/instance`, `app.kubernetes.io/version`, `app.kubernetes.io/managed-by`, or `helm.sh/chart`. Never added to Deployment selectors, so you can add or change them on an existing release. Changing them restarts the pods, because the labels are also set on the pod template. |
 | components | object | `{"enabled":true,"positron":{"image":{"repository":"posit/workbench-positron-init","tag":""},"version":""},"sessionInit":{"image":{"repository":"posit/workbench-session-init","tag":""}}}` | Session component delivery via init containers. When enabled (default), the chart configures rserver.conf so the launcher injects init containers into session pods at startup. Set `enabled: false` and change `session.image.repository` to `rstudio/r-session-complete` to use the classic all-in-one session image instead. |
 | components.enabled | bool | `true` | Enable session component delivery via init containers. When false, no init containers are configured and session.image must be a self-contained image like r-session-complete. |
 | components.positron.image.repository | string | `"posit/workbench-positron-init"` | The image repository for the Positron init container |

@@ -5,6 +5,10 @@ kind: ConfigMap
 metadata:
   name: {{ include "rstudio-workbench.fullname" . }}-graphite
   namespace: {{ $.Release.Namespace }}
+  {{- with include "rstudio-workbench.commonLabels" . | trim }}
+  labels:
+    {{- . | nindent 4 }}
+  {{- end }}
 data:
   graphite-mapping.yaml: |-
   {{- if .Values.prometheusExporter.mappingYaml }}

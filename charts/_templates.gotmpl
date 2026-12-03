@@ -161,6 +161,88 @@ Alternatively, license files can be set during `helm install` with the following
 
 {{- end }}
 
+{{- define "rstudio.labels" }}
+{{- $workbench := eq .Name "rstudio-workbench" }}
+{{- $connect := eq .Name "rstudio-connect" }}
+{{- $product := "Package Manager" }}
+{{- if $workbench }}{{ $product = "Workbench" }}{{ end }}
+{{- if $connect }}{{ $product = "Connect" }}{{ end }}
+
+## Labels
+
+Use `commonLabels` to add your own labels to every resource that this chart creates
+{{- if $workbench }}, and to the session jobs, pods, and Services that Workbench launches
+{{- else if $connect }}, and to the content jobs, pods, and Services that Connect launches
+{{- end }}.
+
+To use a different value on one kind of resource, set the same key in that resource's own labels value. That resource uses its own value. Every other resource still uses `commonLabels`.
+
+For example:
+
+```yaml
+commonLabels:
+  team: data
+pod:
+  labels:
+    team: web
+```
+
+gives:
+
+```text
+{{ printf "%-30s%s" "Resource" "team label" }}
+{{ printf "%-30s%s" "----------------------------" "----------" }}
+{{ printf "%-30s%s" "Deployment" "data" }}
+{{ printf "%-30s%s" "Service" "data" }}
+{{ printf "%-30s%s" "ConfigMaps and Secrets" "data" }}
+{{ printf "%-30s%s" (printf "%s server pods" $product) "web    <- from pod.labels" }}
+{{- if $workbench }}
+{{ printf "%-30s%s" "Session pods" "data" }}
+{{- else if $connect }}
+{{ printf "%-30s%s" "Content pods" "data" }}
+{{- end }}
+```
+
+These resources have their own labels value:
+
+| Resource | Its own labels value |
+|---|---|
+| {{ $product }} server pods | `pod.labels` |
+{{- if or $workbench $connect }}
+| ServiceAccount | `rbac.serviceAccount.labels` |
+{{- end }}
+| ServiceMonitor | `serviceMonitor.additionalLabels` |
+{{- if $workbench }}
+| Session jobs | `launcher.templateValues.job.labels` |
+| Session pods | `launcher.templateValues.pod.labels` |
+| Session Services | `launcher.templateValues.service.labels` |
+{{- end }}
+{{- if $connect }}
+| Content jobs | `backends.kubernetes.defaultResourceJobBase`, under `metadata.labels` |
+| Content pods | `backends.kubernetes.defaultResourceJobBase`, under `spec.template.metadata.labels` |
+| Content Services | `backends.kubernetes.defaultResourceServiceBase`, under `metadata.labels` |
+
+With `launcher.enabled`, use `launcher.templateValues.job.labels`, `pod.labels`, and `service.labels` instead.
+{{- end }}
+
+- Values must be quoted strings, for example `costcenter: "0012345"`. Unquoted numbers and words like `yes` can change when Helm reads them, so the chart fails on them.
+  On the command line, use `--set-string` instead of `--set`. In Argo CD, set `forceString: true` on the Helm parameter.
+- Keys and values must be valid Kubernetes labels. For example, a value has 63 characters or fewer.
+- The chart fails if `commonLabels` sets a label that the chart sets itself, such as `app.kubernetes.io/name`.
+- The labels are never added to the Deployment selector, so you can change them on an existing release. Changing them restarts the pods.
+{{- if $workbench }}
+- Session jobs do not get the labels when `launcher.useTemplates` is `false`, or when they run on an additional Launcher cluster ([#942](https://github.com/rstudio/helm/issues/942)).
+{{- else if $connect }}
+- With `launcher.enabled`, content jobs do not get the labels when `launcher.useTemplates` is `false`.
+{{- end }}
+{{- if or $workbench $connect }}
+- These resources do not get the labels: `extraObjects`, license Secrets, and the launcher Role, RoleBinding, and ClusterRole.
+{{- else }}
+- These resources do not get the labels: `extraObjects` and license Secrets.
+{{- end }}
+
+{{- end }}
+
 {{ define "rstudio.examples1" -}}
   {{ . }}
   {{ kindOf . }}

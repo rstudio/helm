@@ -3,6 +3,10 @@ kind: ConfigMap
 metadata:
   name: {{ include "rstudio-workbench.fullname" . }}-start-rsw
   namespace: {{ $.Release.Namespace }}
+  {{- with include "rstudio-workbench.commonLabels" . | trim }}
+  labels:
+    {{- . | nindent 4 }}
+  {{- end }}
 data:
   rstudio-workbench.conf: |
     [program:rstudio-workbench]
@@ -20,6 +24,10 @@ kind: ConfigMap
 metadata:
   name: {{ include "rstudio-workbench.fullname" . }}-start-launcher
   namespace: {{ $.Release.Namespace }}
+  {{- with include "rstudio-workbench.commonLabels" . | trim }}
+  labels:
+    {{- . | nindent 4 }}
+  {{- end }}
 data:
   rstudio-launcher.conf: |
     [program:rstudio-launcher]
@@ -42,6 +50,10 @@ kind: ConfigMap
 metadata:
   name: {{ include "rstudio-workbench.fullname" . }}-start-user
   namespace: {{ $.Release.Namespace }}
+  {{- with include "rstudio-workbench.commonLabels" . | trim }}
+  labels:
+    {{- . | nindent 4 }}
+  {{- end }}
 data:
   {{- include "rstudio-library.config.ini" $userStartup | nindent 2 }}
 {{- end }}
@@ -52,6 +64,10 @@ kind: ConfigMap
 metadata:
   name: {{ include "rstudio-workbench.fullname" . }}-start-custom
   namespace: {{ $.Release.Namespace }}
+  {{- with include "rstudio-workbench.commonLabels" . | trim }}
+  labels:
+    {{- . | nindent 4 }}
+  {{- end }}
 data:
   {{- include "rstudio-library.config.ini" .Values.config.startupCustom | nindent 2}}
 {{- end }}

@@ -4,6 +4,19 @@
 {{- $defaultImages := list (printf "%s:%s" .Values.session.image.repository $sessionTag) }}
 {{- $defaultOverrides := list }}
 {{- $sessionTemplate := deepCopy .Values.launcher.templateValues }}
+{{- /* Launched jobs, pods, and services also get commonLabels. Labels in launcher.templateValues win. */}}
+{{- $commonLabels := fromYaml (include "rstudio-workbench.commonLabels" .) }}
+{{- if $commonLabels }}
+  {{- range $name := list "job" "pod" "service" }}
+    {{- /* A null entry in the user's values (for example `job:` with nothing under it) removes the default; recreate it so the labels are not lost. */}}
+    {{- $part := index $sessionTemplate $name }}
+    {{- if not (kindIs "map" $part) }}
+      {{- $part = dict }}
+      {{- $_ := set $sessionTemplate $name $part }}
+    {{- end }}
+    {{- $_ := set $part "labels" (merge (default (dict) $part.labels) $commonLabels) }}
+  {{- end }}
+{{- end }}
 {{- if .Values.session.defaultConfigMount }}
   {{/* default session config mount */}}
   {{- $sessionVolume := dict "configMap" ( dict "defaultMode" .Values.config.defaultMode.session "name" (printf "%s-session" ( include "rstudio-workbench.fullname" . ) ) ) "name" "session-config" }}
@@ -83,6 +96,10 @@ kind: ConfigMap
 metadata:
   name: {{ include "rstudio-workbench.fullname" . }}-config
   namespace: {{ $.Release.Namespace }}
+  {{- with include "rstudio-workbench.commonLabels" . | trim }}
+  labels:
+    {{- . | nindent 4 }}
+  {{- end }}
 data:
 {{/* generate the server configuration, setting remote licensing if applicable */}}
 {{- $overrideDict := .Values.config.server | deepCopy }}
@@ -173,6 +190,10 @@ kind: ConfigMap
 metadata:
   name: {{ include "rstudio-workbench.fullname" . }}-overrides-old
   namespace: {{ $.Release.Namespace }}
+  {{- with include "rstudio-workbench.commonLabels" . | trim }}
+  labels:
+    {{- . | nindent 4 }}
+  {{- end }}
 data:
 {{- range $file,$content := $.Values.jobJsonOverridesFiles }}
   {{ $file }}: |
@@ -187,6 +208,10 @@ kind: ConfigMap
 metadata:
   name: {{ include "rstudio-workbench.fullname" . }}-overrides-new
   namespace: {{ $.Release.Namespace }}
+  {{- with include "rstudio-workbench.commonLabels" . | trim }}
+  labels:
+    {{- . | nindent 4 }}
+  {{- end }}
 data:
   {{/* TODO: need to make the json-from-overrides-config take more than one file... only using launcher.kubernetes.profiles.conf today */}}
   {{- $configValue := dict "data" (get $profilesConfig "launcher.kubernetes.profiles.conf" | deepCopy) "default" ($defaultOverrides) }}
@@ -199,6 +224,10 @@ kind: ConfigMap
 metadata:
   name: {{ include "rstudio-workbench.fullname" . }}-templates
   namespace: {{ $.Release.Namespace }}
+  {{- with include "rstudio-workbench.commonLabels" . | trim }}
+  labels:
+    {{- . | nindent 4 }}
+  {{- end }}
 data:
   {{- if .Values.launcher.includeTemplateValues }}
   rstudio-library-templates-data.tpl: |

@@ -4,6 +4,10 @@ kind: ConfigMap
 metadata:
   name: {{ include "rstudio-workbench.fullname" . }}-prestart
   namespace: {{ $.Release.Namespace }}
+  {{- with include "rstudio-workbench.commonLabels" . | trim }}
+  labels:
+    {{- . | nindent 4 }}
+  {{- end }}
 data:
   prestart-workbench.bash: |
     {{- .Files.Get "prestart-workbench.bash" | nindent 4 }}

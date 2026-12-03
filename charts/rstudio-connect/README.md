@@ -1,6 +1,6 @@
 # Posit Connect
 
-![Version: 0.21.6](https://img.shields.io/badge/Version-0.21.6-informational?style=flat-square) ![AppVersion: 2026.11.1](https://img.shields.io/badge/AppVersion-2026.11.1-informational?style=flat-square)
+![Version: 0.21.7](https://img.shields.io/badge/Version-0.21.7-informational?style=flat-square) ![AppVersion: 2026.11.1](https://img.shields.io/badge/AppVersion-2026.11.1-informational?style=flat-square)
 
 #### _Official Helm chart for Posit Connect_
 
@@ -45,11 +45,11 @@ To ensure reproducibility in your environment and insulate yourself from future 
 
 ## Installing the chart
 
-To install the chart with the release name `my-release` at version 0.21.6:
+To install the chart with the release name `my-release` at version 0.21.7:
 
 ```{.bash}
 helm repo add rstudio https://helm.rstudio.com
-helm upgrade --install my-release rstudio/rstudio-connect --version=0.21.6
+helm upgrade --install my-release rstudio/rstudio-connect --version=0.21.7
 ```
 
 To explore other chart versions, look at:
@@ -392,6 +392,55 @@ job pods to reach Connect's embedded OTel collector directly (pod-to-pod).
 
 To override the advertise host, set `CONNECT_OPENTELEMETRY_COLLECTORADVERTISEHOST` explicitly in `pod.env`.
 
+## Labels
+
+Use `commonLabels` to add your own labels to every resource that this chart creates, and to the content jobs, pods, and Services that Connect launches.
+
+To use a different value on one kind of resource, set the same key in that resource's own labels value. That resource uses its own value. Every other resource still uses `commonLabels`.
+
+For example:
+
+```yaml
+commonLabels:
+  team: data
+pod:
+  labels:
+    team: web
+```
+
+gives:
+
+```text
+Resource                      team label
+----------------------------  ----------
+Deployment                    data
+Service                       data
+ConfigMaps and Secrets        data
+Connect server pods           web    <- from pod.labels
+Content pods                  data
+```
+
+These resources have their own labels value:
+
+| Resource | Its own labels value |
+|---|---|
+| Connect server pods | `pod.labels` |
+| ServiceAccount | `rbac.serviceAccount.labels` |
+| ServiceMonitor | `serviceMonitor.additionalLabels` |
+| Content jobs | `backends.kubernetes.defaultResourceJobBase`, under `metadata.labels` |
+| Content pods | `backends.kubernetes.defaultResourceJobBase`, under `spec.template.metadata.labels` |
+| Content Services | `backends.kubernetes.defaultResourceServiceBase`, under `metadata.labels` |
+
+With `launcher.enabled`, use `launcher.templateValues.job.labels`, `pod.labels`, and `service.labels` instead.
+
+- Values must be quoted strings, for example `costcenter: "0012345"`. Unquoted numbers and words like `yes` can change when Helm reads them, so the chart fails on them.
+  On the command line, use `--set-string` instead of `--set`. In Argo CD, set `forceString: true` on the Helm parameter.
+- Keys and values must be valid Kubernetes labels. For example, a value has 63 characters or fewer.
+- The chart fails if `commonLabels` sets a label that the chart sets itself, such as `app.kubernetes.io/name`.
+- The labels are never added to the Deployment selector, so you can change them on an existing release. Changing them restarts the pods.
+- With `launcher.enabled`, content jobs do not get the labels when `launcher.useTemplates` is `false`.
+- These resources do not get the labels: `extraObjects`, license Secrets, and the launcher Role, RoleBinding, and ClusterRole.
+
 ## General principles
 
 - In most places, we opt to pass Helm values over configmaps. We translate these into the valid `.gcfg` file format
@@ -444,6 +493,7 @@ The Helm `config` values are converted into the `rstudio-connect.gcfg` service c
 | chronicleAgent.serverNamespace | string | `""` | Namespace to search for the Chronicle server when `chronicleAgent.autoDiscovery=true`, has no effect if    `chronicleAgent.autoDiscovery=false` |
 | chronicleAgent.volumeMounts | list | `[]` | Verbatim volumeMounts to attach to the Chronicle agent container |
 | command | list | `[]` | The pod's run command. By default, it uses the container's default |
+| commonLabels | object | `{}` | Labels to add to all resources rendered by this chart, except `extraObjects` (add labels to those directly). Also added to content jobs, pods, and services that Connect creates at runtime. Labels in `backends.kubernetes.defaultResourceJobBase` / `defaultResourceServiceBase` (or `launcher.templateValues` when `launcher.enabled`) win. Values must be quoted strings that are valid label values. The chart fails if you set a label that it sets itself: `app.kubernetes.io/name`, `app.kubernetes.io/instance`, `app.kubernetes.io/version`, `app.kubernetes.io/managed-by`, or `helm.sh/chart`. Never added to Deployment selectors, so you can add or change them on an existing release. Changing them restarts the pods, because the labels are also set on the pod template. |
 | config | object | [Posit Connect Configuration Reference](https://docs.posit.co/connect/admin/appendix/off-host/helm-reference/) | A nested map of maps that generates the rstudio-connect.gcfg file |
 | deployment.annotations | object | `{}` | Additional annotations to add to the rstudio-connect deployment |
 | executionEnvironments | list | `[]` (disabled) | Optional list of execution environments to manage declaratively. Requires Connect version 2026.03.0 or later. When set, the chart renders these into a ConfigMap, mounts it into the Connect pod, and sets ExecutionEnvironments.ConfigFilePath in the Connect configuration. Changes take effect on every helm upgrade without requiring a pod restart or database reset. |

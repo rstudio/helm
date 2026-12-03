@@ -1,0 +1,195 @@
+suite: test commonLabels
+templates:
+  - deployment.yaml
+  - svc.yaml
+  - servicemonitor.yaml
+  - configmap.yaml
+  - secret-aws-creds.yaml
+  - secret-rstudio-pm-key.yaml
+tests:
+  - it: should not add labels to the Deployment by default
+    template: deployment.yaml
+    asserts:
+      - notExists:
+          path: metadata.labels
+  - it: should add commonLabels to the Deployment metadata and pod template
+    template: deployment.yaml
+    set:
+      commonLabels:
+        apmid: APM0000000
+        costcenter: "1234567890"
+    asserts:
+      - isSubset:
+          path: metadata.labels
+          content:
+            apmid: APM0000000
+            costcenter: "1234567890"
+      - isSubset:
+          path: spec.template.metadata.labels
+          content:
+            apmid: APM0000000
+            costcenter: "1234567890"
+            app.kubernetes.io/name: rstudio-pm
+            app.kubernetes.io/instance: RELEASE-NAME
+  - it: should never add commonLabels to the Deployment selector
+    template: deployment.yaml
+    set:
+      commonLabels:
+        apmid: APM0000000
+    asserts:
+      - equal:
+          path: spec.selector.matchLabels
+          value:
+            app.kubernetes.io/name: rstudio-pm
+            app.kubernetes.io/instance: RELEASE-NAME
+  - it: should prefer pod.labels over commonLabels on the pod template
+    template: deployment.yaml
+    set:
+      commonLabels:
+        apmid: from-common
+        costcenter: "1234567890"
+      pod.labels:
+        apmid: from-pod
+    asserts:
+      - equal:
+          path: spec.template.metadata.labels.apmid
+          value: from-pod
+      - equal:
+          path: spec.template.metadata.labels.costcenter
+          value: "1234567890"
+  - it: should add commonLabels alongside the standard labels on the Service
+    template: svc.yaml
+    set:
+      commonLabels:
+        apmid: APM0000000
+    asserts:
+      - equal:
+          path: metadata.labels.apmid
+          value: APM0000000
+      - equal:
+          path: metadata.labels["app.kubernetes.io/managed-by"]
+          value: Helm
+  - it: should add commonLabels to the ConfigMap
+    template: configmap.yaml
+    documentIndex: 0
+    set:
+      commonLabels:
+        apmid: APM0000000
+    asserts:
+      - equal:
+          path: metadata.labels.apmid
+          value: APM0000000
+  - it: should not add labels to the ConfigMap by default
+    template: configmap.yaml
+    documentIndex: 0
+    asserts:
+      - notExists:
+          path: metadata.labels
+  - it: should fail when commonLabels sets a label the chart sets itself
+    template: svc.yaml
+    set:
+      commonLabels:
+        app.kubernetes.io/instance: other
+    asserts:
+      - failedTemplate:
+          errorPattern: 'commonLabels cannot set "app.kubernetes.io/instance"'
+  - it: should fail when a commonLabels value is an unquoted number
+    template: svc.yaml
+    set:
+      commonLabels:
+        costcenter: 1234567890
+    asserts:
+      - failedTemplate:
+          errorPattern: 'commonLabels.costcenter must be a quoted string'
+  - it: should fail when a commonLabels value is an unquoted boolean
+    template: svc.yaml
+    set:
+      commonLabels:
+        regulated: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'commonLabels.regulated must be a quoted string'
+  - it: should fail when a commonLabels value is empty and unquoted
+    template: svc.yaml
+    set:
+      commonLabels:
+        costcenter: null
+    asserts:
+      - failedTemplate:
+          errorPattern: 'commonLabels.costcenter must be a quoted string'
+  - it: should keep quoted values exactly as written, including leading zeros and empty values
+    template: deployment.yaml
+    set:
+      commonLabels:
+        costcenter: "0012345"
+        note: ""
+    asserts:
+      - equal:
+          path: metadata.labels
+          value:
+            costcenter: "0012345"
+            note: ""
+  - it: should fail when a commonLabels value is not a valid label value
+    template: svc.yaml
+    set:
+      commonLabels:
+        team: "has space"
+    asserts:
+      - failedTemplate:
+          errorPattern: 'commonLabels.team value "has space" is not a valid label value'
+  - it: should fail when a commonLabels value is longer than 63 characters
+    template: svc.yaml
+    set:
+      commonLabels:
+        team: "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    asserts:
+      - failedTemplate:
+          errorPattern: 'is not a valid label value'
+  - it: should accept a label key with a DNS prefix
+    template: deployment.yaml
+    set:
+      commonLabels:
+        example.com/team: data
+    asserts:
+      - equal:
+          path: metadata.labels["example.com/team"]
+          value: data
+  - it: should fail when a commonLabels key is not a valid label key
+    template: svc.yaml
+    set:
+      commonLabels:
+        "bad key": data
+    asserts:
+      - failedTemplate:
+          errorPattern: 'commonLabels key "bad key" is not a valid label key'
+  - it: should add commonLabels to the ServiceMonitor (document 0)
+    template: servicemonitor.yaml
+    documentIndex: 0
+    set:
+      serviceMonitor.enabled: true
+      commonLabels:
+        apmid: APM0000000
+    asserts:
+      - equal:
+          path: metadata.labels.apmid
+          value: APM0000000
+      - equal:
+          path: metadata.labels["app.kubernetes.io/managed-by"]
+          value: Helm
+  - it: should render a key in both commonLabels and serviceMonitor.additionalLabels once, with additionalLabels winning (document 0)
+    template: servicemonitor.yaml
+    documentIndex: 0
+    set:
+      serviceMonitor.enabled: true
+      serviceMonitor.additionalLabels:
+        team: monitoring
+      commonLabels:
+        team: data
+        apmid: APM0000000
+    asserts:
+      - equal:
+          path: metadata.labels.team
+          value: monitoring
+      - equal:
+          path: metadata.labels.apmid
+          value: APM0000000

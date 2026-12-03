@@ -4,6 +4,11 @@ kind: Deployment
 metadata:
   name: {{ include "rstudio-connect.fullname" . }}
   namespace: {{ $.Release.Namespace }}
+  {{- /* Only commonLabels here. The standard chart labels are left off on purpose: adding them would change the Deployment for every existing release. */}}
+  {{- with include "rstudio-connect.commonLabels" . | trim }}
+  labels:
+    {{- . | nindent 4 }}
+  {{- end }}
   {{- with .Values.deployment.annotations }}
   annotations:
     {{- toYaml . | nindent 4 }}
@@ -36,7 +41,7 @@ spec:
 {{ include "rstudio-connect.pod.annotations" . | indent 8 }}
       labels:
         {{- include "rstudio-connect.selectorLabels" . | nindent 8 }}
-        {{- with .Values.pod.labels }}
+        {{- with merge (deepCopy (default (dict) .Values.pod.labels)) (fromYaml (include "rstudio-connect.commonLabels" .)) }}
           {{- toYaml . | nindent 8 }}
         {{- end }}
     spec:
@@ -240,7 +245,7 @@ spec:
           - name: rstudio-connect-config
             mountPath: {{ default "/etc/rstudio-connect/job.yaml" (dig "Kubernetes" "DefaultResourceJobBase" "" .Values.config) | quote }}
             subPath: "job.yaml"
-          {{- if .Values.backends.kubernetes.defaultResourceServiceBase }}
+          {{- if include "rstudio-connect.serviceBaseEnabled" . }}
           - name: rstudio-connect-config
             mountPath: {{ default "/etc/rstudio-connect/service.yaml" (dig "Kubernetes" "DefaultResourceServiceBase" "" .Values.config) | quote }}
             subPath: "service.yaml"
