@@ -200,6 +200,27 @@ config:
     Region: "us-east-2"
 ```
 
+#### Temporary disk space
+
+With S3 storage, Chronicle downloads the files it is about to merge to `/tmp`, which is the container's ephemeral
+storage. The most it needs at once is one day of hourly files for its largest dataset, when it aggregates that day.
+This grows with the amount of content and the number of users in the products, how often they are scraped, and how
+many product replicas send data.
+
+The chart sets no resource requests or limits. To reserve the space, or to cap it, set `ephemeral-storage` in
+`pod.resources`:
+
+```yaml
+pod:
+  resources:
+    requests:
+      ephemeral-storage: 1Gi
+    limits:
+      ephemeral-storage: 1Gi
+```
+
+Kubernetes evicts a pod that goes over its limit, so leave room above what the server uses.
+
 #### Using IAM roles for S3 access
 
 If Chronicle is running on EKS, [IAM Roles for Service
