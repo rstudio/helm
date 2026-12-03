@@ -1,6 +1,9 @@
 # Merge this fragment into the values for your Posit Package Manager release.
-# Apply the Gateway manifests in examples/gateway-api/aws/ first.
+# Requires an existing Gateway on the AWS Load Balancer Controller (v2.14.0 or later, ALB).
+# TLS comes from the LoadBalancerConfiguration (ACM certificate), not from the Gateway listener.
+# https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/guide/gateway/gateway/
 # List both listeners as parent refs so the route serves HTTP and HTTPS.
+# The sectionName values must match the listener names on your Gateway.
 gatewayApi:
   enabled: true
   parentRefs:

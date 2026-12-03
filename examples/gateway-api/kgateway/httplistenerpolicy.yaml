@@ -3,6 +3,7 @@
 # sessions (RStudio, Jupyter, VS Code, Shiny, Dash, Streamlit) need them.
 # One policy on the Gateway covers every product attached to it.
 # Install in the Gateway namespace (here: kgateway-system).
+# Edit the Gateway name and namespace to match your Gateway.
 apiVersion: gateway.kgateway.dev/v1alpha1
 kind: HTTPListenerPolicy
 metadata:
