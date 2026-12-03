@@ -295,7 +295,7 @@ gatewayApi:
   #   namespace: gateway-namespace
   #   kind: Gateway
   #   group: gateway.networking.k8s.io
-  # -- Same shape as `ingress.hosts`. Each entry becomes one HTTPRoute; omit or use empty `paths` to skip an entry.
+  # -- Same shape as `ingress.hosts`. Each entry becomes one HTTPRoute; omit or use empty `paths` to skip an entry. Unlike `ingress.hosts`, `pathType` `ImplementationSpecific` is not accepted and fails the render; use `Prefix`, `Exact`, or `RegularExpression`.
   hosts: []
   # - host: chart-example.local
   #   paths:
