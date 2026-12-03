@@ -346,7 +346,7 @@ gatewayApi:
 
 Path entries use the same shape as `ingress.hosts` paths: a string or an object with `path` and optional `pathType` (`Prefix`, `Exact`, or `ImplementationSpecific`). Each `gatewayApi.hosts` entry becomes one `HTTPRoute`. The backend uses `service.port`, which must be numeric for the Gateway API `backendRef`.
 
-**Examples:** The `gatewayApi` values for AWS Load Balancer Controller (ALB) and KGateway are in [`examples/connect/gateway-api/`](../../examples/connect/gateway-api/). The kgateway policies that Posit products need (WebSocket upgrades, timeouts, session affinity) are in [`examples/gateway-api/kgateway/`](../../examples/gateway-api/kgateway/).
+**Examples:** Example `gatewayApi` values are in [`examples/connect/gateway-api/values.yaml`](../../examples/connect/gateway-api/values.yaml). The kgateway policies that Posit products need (WebSocket upgrades, timeouts, session affinity) are in [`examples/gateway-api/kgateway/`](../../examples/gateway-api/kgateway/).
 
 ## General principles
 

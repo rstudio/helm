@@ -1,7 +1,9 @@
 # Merge this fragment into the values for your Posit Workbench release.
-# Requires an existing Gateway on the AWS Load Balancer Controller (v2.14.0 or later, ALB).
-# TLS comes from the LoadBalancerConfiguration (ACM certificate), not from the Gateway listener.
+# Requires an existing Gateway. Any Gateway API implementation works, for example KGateway
+# or the AWS Load Balancer Controller (v2.14.0 or later, ALB).
 # https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/guide/gateway/gateway/
+# With KGateway, apply the policies in examples/gateway-api/kgateway/ so that WebSockets,
+# long sessions, and session affinity work.
 # List both listeners as parent refs so the route serves HTTP and HTTPS.
 # The sectionName values must match the listener names on your Gateway.
 gatewayApi:
@@ -9,13 +11,13 @@ gatewayApi:
   parentRefs:
     - group: gateway.networking.k8s.io
       kind: Gateway
-      name: posit-shared-alb  # TODO: Fill in the name of your shared Gateway.
-      namespace: posit-gateway  # TODO: Fill in the namespace of your shared Gateway.
+      name: posit-shared  # TODO: Fill in the name of your shared Gateway.
+      namespace: gateway-system  # TODO: Fill in the namespace of your shared Gateway.
       sectionName: http
     - group: gateway.networking.k8s.io
       kind: Gateway
-      name: posit-shared-alb  # TODO: Fill in the name of your shared Gateway.
-      namespace: posit-gateway  # TODO: Fill in the namespace of your shared Gateway.
+      name: posit-shared  # TODO: Fill in the name of your shared Gateway.
+      namespace: gateway-system  # TODO: Fill in the namespace of your shared Gateway.
       sectionName: https
   hosts:
     - host: workbench.example.com  # TODO: Fill in your hostname.
