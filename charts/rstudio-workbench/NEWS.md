@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.22.12
+
+- Add optional Gateway API support: the chart creates `HTTPRoute` resources from the `gatewayApi` values. It is off by default and independent of `ingress`.
+- Fail the render if `gatewayApi.enabled` is true, `gatewayApi.hosts` is set, and `gatewayApi.parentRefs` is empty.
+- Add Gateway API example values for each product, and kgateway policies for Posit products, under `examples/<product>/ingress/`.
+- Update `rstudio-library` dependency to 0.1.39.
+
 ## 0.22.11
 
 - Add a namespaced `configmaps` rule (`create`, `get`, `list`, `patch`, `delete`) to the Launcher's Role, from `rstudio-library` 0.1.38. The Job Launcher Kubernetes plugin uses it for the `kubernetesConfigMapFiles` mount type, which mounts inline files into session pods from a per-job ConfigMap that is deleted with the Job. The plugin reports the `supportsConfigMapFiles` capability only when it is granted these permissions. Without the rule the plugin works as before.

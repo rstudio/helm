@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.11
+
+- Add optional Gateway API support: the chart creates `HTTPRoute` resources from the `gatewayApi` values. It is off by default and independent of `ingress`.
+- Fail the render if `gatewayApi.enabled` is true, `gatewayApi.hosts` is set, and `gatewayApi.parentRefs` is empty.
+- Add Gateway API example values for each product, and kgateway policies for Posit products, under `examples/<product>/ingress/`.
+- Update `rstudio-library` dependency to 0.1.39.
+
 ## 0.20.10
 
 - Add `chronicle.localConfig`, which sets a `chronicle-local.gcfg` for the Chronicle bundled with Package Manager
