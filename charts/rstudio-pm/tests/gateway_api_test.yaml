@@ -94,7 +94,7 @@ tests:
     asserts:
       - failedTemplate:
           errorMessage: gatewayApi.parentRefs is required when gatewayApi.enabled is true and gatewayApi.hosts is set
-  - it: should create one HTTPRoute per host and skip hosts without paths
+  - it: should create one HTTPRoute per host with paths and number routes without gaps
     template: httproute.yaml
     set:
       gatewayApi:
@@ -123,7 +123,7 @@ tests:
         documentIndex: 0
       - equal:
           path: metadata.name
-          value: RELEASE-NAME-rstudio-pm-gw-2
+          value: RELEASE-NAME-rstudio-pm-gw-1
         documentIndex: 1
       - equal:
           path: spec.hostnames[0]
@@ -167,3 +167,31 @@ tests:
     asserts:
       - hasDocuments:
           count: 0
+  - it: should fail when a host with paths has no host value
+    template: httproute.yaml
+    set:
+      gatewayApi:
+        enabled: true
+        parentRefs:
+          - name: gw
+        hosts:
+          - paths:
+              - /
+    asserts:
+      - failedTemplate:
+          errorMessage: "gatewayApi.hosts[0].host is required when paths are set"
+  - it: should fail on an unsupported pathType
+    template: httproute.yaml
+    set:
+      gatewayApi:
+        enabled: true
+        parentRefs:
+          - name: gw
+        hosts:
+          - host: example.com
+            paths:
+              - path: /api
+                pathType: Exat
+    asserts:
+      - failedTemplate:
+          errorMessage: "Unsupported path type \"Exat\". Use Prefix, Exact, ImplementationSpecific, PathPrefix, or RegularExpression."

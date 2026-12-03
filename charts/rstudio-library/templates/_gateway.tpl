@@ -22,7 +22,7 @@ PathPrefix
 {{- else if eq $t "RegularExpression" -}}
 RegularExpression
 {{- else -}}
-PathPrefix
+{{- fail (printf "Unsupported path type %q. Use Prefix, Exact, ImplementationSpecific, PathPrefix, or RegularExpression." $t) -}}
 {{- end -}}
 {{- end -}}
 

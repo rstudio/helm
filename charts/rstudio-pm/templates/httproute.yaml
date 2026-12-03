@@ -6,13 +6,15 @@
 {{- $fullName := include "rstudio-pm.fullname" . -}}
 {{- $svcPort := .Values.service.port -}}
 {{- $root := . -}}
+{{- $n := 0 -}}
 {{- range $i, $h := .Values.gatewayApi.hosts }}
 {{- if and $h.paths (gt (len $h.paths) 0) }}
+{{- $host := required (printf "gatewayApi.hosts[%d].host is required when paths are set" $i) $h.host }}
 ---
 apiVersion: {{ $apiVersion }}
 kind: HTTPRoute
 metadata:
-  name: {{ include "rstudio-library.gateway.httpRouteName" (dict "fullName" $fullName "index" $i) }}
+  name: {{ include "rstudio-library.gateway.httpRouteName" (dict "fullName" $fullName "index" $n) }}
   labels:
     {{- include "rstudio-pm.labels" $root | nindent 4 }}
     {{- with $root.Values.gatewayApi.labels }}
@@ -26,7 +28,7 @@ spec:
   parentRefs:
     {{- toYaml $root.Values.gatewayApi.parentRefs | nindent 4 }}
   hostnames:
-    - {{ $h.host | quote }}
+    - {{ $host | quote }}
   rules:
     - matches:
       {{- range $h.paths }}
@@ -35,6 +37,7 @@ spec:
       {{- end }}
       backendRefs:
         {{- include "rstudio-library.gateway.serviceBackendRef" (dict "svcName" $fullName "svcPort" $svcPort) | nindent 8 }}
+{{- $n = add1 $n }}
 {{- end }}
 {{- end }}
 {{- end }}
