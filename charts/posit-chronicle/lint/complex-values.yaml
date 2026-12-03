@@ -68,9 +68,9 @@ config:
   Profiling:
     Enabled: true
   Logging:
-    ServiceLog: "STDOUT"
-    ServiceLogLevel: "DEBUG"
-    ServiceLogFormat: "JSON"
+    Output: "STDOUT"
+    Level: "DEBUG"
+    Format: "JSON"
   LocalStorage:
     Enabled: true
     Location: "./chronicle-data"

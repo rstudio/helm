@@ -12,9 +12,9 @@ config:
     Enabled: true
     RetentionPeriod: "7d"
   Logging:
-    ServiceLog: "STDOUT"
-    ServiceLogLevel: "DEBUG"
-    ServiceLogFormat: "JSON"
+    Output: "STDOUT"
+    Level: "DEBUG"
+    Format: "JSON"
   Profiling:
     Enabled: true
   S3Storage:

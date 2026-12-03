@@ -24,18 +24,26 @@ tests:
     set:
       config:
         Logging:
-          ServiceLogLevel: INVALID
+          Level: INVALID
     asserts:
       - failedTemplate:
-          errorPattern: "(?i).*ServiceLogLevel.*does not match pattern.*"
-  - it: should fail for invalid log level values
+          errorPattern: "(?i).*Level.*does not match pattern.*"
+  - it: should fail for invalid log format values
     set:
       config:
         Logging:
-          ServiceLogFormat: INVALID
+          Format: INVALID
     asserts:
       - failedTemplate:
-          errorPattern: "(?i).*ServiceLogFormat.*does not match pattern.*"
+          errorPattern: "(?i).*Format.*does not match pattern.*"
+  - it: should fail for logging settings that Chronicle does not have
+    set:
+      config:
+        Logging:
+          ServiceLog: STDOUT
+    asserts:
+      - failedTemplate:
+          errorPattern: "(?i).*ServiceLog.*"
   - it: should fail if S3 is enabled but no bucket is specified
     set:
       config:

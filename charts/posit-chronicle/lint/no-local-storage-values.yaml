@@ -11,9 +11,9 @@ config:
   LocalStorage:
     Enabled: false
   Logging:
-    ServiceLog: "STDOUT"
-    ServiceLogLevel: "DEBUG"
-    ServiceLogFormat: "JSON"
+    Output: "STDOUT"
+    Level: "DEBUG"
+    Format: "JSON"
   Profiling:
     Enabled: true
   S3Storage:
