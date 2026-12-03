@@ -62,3 +62,11 @@ tests:
       - equal:
           path: spec.template.metadata.labels.team
           value: from-pod
+  - it: should render when the deployment key is missing, as with helm upgrade --reuse-values from 0.20.10
+    template: deployment.yaml
+    set:
+      deployment: null
+    asserts:
+      - notFailedTemplate: {}
+      - notExists:
+          path: metadata.labels

@@ -227,7 +227,9 @@ Package Manager Deployment  1234         data
 Package Manager server pods 1234         data
 ```
 
-- Quote numbers, for example `costcenter: "1234"`. Kubernetes rejects unquoted numbers, and values like `0012345` can change when Helm reads them.
+- Quote every value, for example `costcenter: "1234"`. If a number or a word like `yes` is not quoted, Kubernetes rejects the Deployment with an error like `json: cannot unmarshal number into Go struct field ObjectMeta.metadata.labels of type string`.
+- On the command line, use `--set-string` instead of `--set`. In Argo CD, set `forceString: true` on the Helm parameter.
+- For an empty value, use `""`, not a key with nothing after it. Depending on the Helm version, an empty key is either removed or rendered as `null`.
 - Changing `deployment.labels` does not restart pods. Changing `pod.labels` restarts the server pods.
 - The upgrade Job that runs when `enableMigration` is `true` gets only the chart's own labels.
 

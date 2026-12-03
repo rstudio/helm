@@ -1,6 +1,6 @@
 # Posit Workbench
 
-![Version: 0.22.12](https://img.shields.io/badge/Version-0.22.12-informational?style=flat-square) ![AppVersion: 2026.11.1](https://img.shields.io/badge/AppVersion-2026.11.1-informational?style=flat-square)
+![Version: 0.22.13](https://img.shields.io/badge/Version-0.22.13-informational?style=flat-square) ![AppVersion: 2026.11.1](https://img.shields.io/badge/AppVersion-2026.11.1-informational?style=flat-square)
 
 #### _Official Helm chart for Posit Workbench_
 
@@ -39,11 +39,11 @@ To ensure a stable production deployment:
 
 ## Installing the chart
 
-To install the chart with the release name `my-release` at version 0.22.12:
+To install the chart with the release name `my-release` at version 0.22.13:
 
 ```{.bash}
 helm repo add rstudio https://helm.rstudio.com
-helm upgrade --install my-release rstudio/rstudio-workbench --version=0.22.12
+helm upgrade --install my-release rstudio/rstudio-workbench --version=0.22.13
 ```
 
 To explore other chart versions, look at:
@@ -281,6 +281,8 @@ launcher:
       labels: *labels
     pod:
       labels: *labels
+    service:
+      labels: *labels
 ```
 
 gives:
@@ -292,9 +294,12 @@ Workbench Deployment        1234         data
 Workbench server pods       1234         data
 Session Jobs                1234         data
 Session pods                1234         data
+Session Services            1234         data
 ```
 
-- Quote numbers, for example `costcenter: "1234"`. Kubernetes rejects unquoted numbers, and values like `0012345` can change when Helm reads them.
+- Quote every value, for example `costcenter: "1234"`. If a number or a word like `yes` is not quoted, Kubernetes rejects the Deployment with an error like `json: cannot unmarshal number into Go struct field ObjectMeta.metadata.labels of type string`.
+- On the command line, use `--set-string` instead of `--set`. In Argo CD, set `forceString: true` on the Helm parameter.
+- For an empty value, use `""`, not a key with nothing after it. Depending on the Helm version, an empty key is either removed or rendered as `null`.
 - Changing `deployment.labels` does not restart pods. Changing `pod.labels` restarts the server pods.
 - Session labels need `launcher.useTemplates: true` (the default). They do not apply to sessions on additional Launcher clusters ([#942](https://github.com/rstudio/helm/issues/942)).
 

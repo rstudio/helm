@@ -209,6 +209,8 @@ launcher:
       labels: *labels
     pod:
       labels: *labels
+    service:
+      labels: *labels
 {{- end }}
 {{- if $connect }}
 backends:
@@ -220,6 +222,9 @@ backends:
         template:
           metadata:
             labels: *labels
+    defaultResourceServiceBase:
+      metadata:
+        labels: *labels
 {{- end }}
 ```
 
@@ -233,14 +238,18 @@ gives:
 {{- if $workbench }}
 {{ printf "%-28s%-13s%s" "Session Jobs" "1234" "data" }}
 {{ printf "%-28s%-13s%s" "Session pods" "1234" "data" }}
+{{ printf "%-28s%-13s%s" "Session Services" "1234" "data" }}
 {{- end }}
 {{- if $connect }}
 {{ printf "%-28s%-13s%s" "Content Jobs" "1234" "data" }}
 {{ printf "%-28s%-13s%s" "Content pods" "1234" "data" }}
+{{ printf "%-28s%-13s%s" "Content Services" "1234" "data" }}
 {{- end }}
 ```
 
-- Quote numbers, for example `costcenter: "1234"`. Kubernetes rejects unquoted numbers, and values like `0012345` can change when Helm reads them.
+- Quote every value, for example `costcenter: "1234"`. If a number or a word like `yes` is not quoted, Kubernetes rejects the Deployment with an error like `json: cannot unmarshal number into Go struct field ObjectMeta.metadata.labels of type string`.
+- On the command line, use `--set-string` instead of `--set`. In Argo CD, set `forceString: true` on the Helm parameter.
+- For an empty value, use `""`, not a key with nothing after it. Depending on the Helm version, an empty key is either removed or rendered as `null`.
 - Changing `deployment.labels` does not restart pods. Changing `pod.labels` restarts the server pods.
 {{- if $workbench }}
 - Session labels need `launcher.useTemplates: true` (the default). They do not apply to sessions on additional Launcher clusters ([#942](https://github.com/rstudio/helm/issues/942)).

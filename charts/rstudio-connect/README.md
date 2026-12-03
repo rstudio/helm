@@ -405,7 +405,7 @@ Each kind of resource gets its labels from its own value:
 | Content pods | `backends.kubernetes.defaultResourceJobBase`, under `spec.template.metadata.labels` |
 | Content Services | `backends.kubernetes.defaultResourceServiceBase`, under `metadata.labels` |
 
-With `launcher.enabled`, content uses `launcher.templateValues.job.labels`, `pod.labels`, and `service.labels` instead.
+With `launcher.enabled`, content uses `launcher.templateValues.job.labels`, `launcher.templateValues.pod.labels`, and `launcher.templateValues.service.labels` instead.
 
 To use the same labels in several places, write them once with a YAML anchor (`&`), then reuse them with an alias (`*`).
 For example:
@@ -426,6 +426,9 @@ backends:
         template:
           metadata:
             labels: *labels
+    defaultResourceServiceBase:
+      metadata:
+        labels: *labels
 ```
 
 gives:
@@ -437,9 +440,12 @@ Connect Deployment          1234         data
 Connect server pods         1234         data
 Content Jobs                1234         data
 Content pods                1234         data
+Content Services            1234         data
 ```
 
-- Quote numbers, for example `costcenter: "1234"`. Kubernetes rejects unquoted numbers, and values like `0012345` can change when Helm reads them.
+- Quote every value, for example `costcenter: "1234"`. If a number or a word like `yes` is not quoted, Kubernetes rejects the Deployment with an error like `json: cannot unmarshal number into Go struct field ObjectMeta.metadata.labels of type string`.
+- On the command line, use `--set-string` instead of `--set`. In Argo CD, set `forceString: true` on the Helm parameter.
+- For an empty value, use `""`, not a key with nothing after it. Depending on the Helm version, an empty key is either removed or rendered as `null`.
 - Changing `deployment.labels` does not restart pods. Changing `pod.labels` restarts the server pods.
 
 ## General principles
