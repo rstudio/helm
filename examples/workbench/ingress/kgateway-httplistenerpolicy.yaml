@@ -2,13 +2,13 @@
 # kgateway (Envoy) rejects WebSocket upgrades by default with 403. Workbench and Connect
 # sessions (RStudio, Jupyter, VS Code, Shiny, Dash, Streamlit) need them.
 # One policy on the Gateway covers every product attached to it.
-# Install in the Gateway namespace (here: kgateway-system).
+# Install in the Gateway namespace (here: gateway-system).
 # Edit the Gateway name and namespace to match your Gateway.
 apiVersion: gateway.kgateway.dev/v1alpha1
 kind: HTTPListenerPolicy
 metadata:
   name: posit-shared-ws
-  namespace: kgateway-system
+  namespace: gateway-system
 spec:
   targetRefs:
     - group: gateway.networking.k8s.io

@@ -421,7 +421,7 @@ gatewayApi:
 
 Path entries use the same shape as `ingress.hosts` paths: a string or an object with `path` and optional `pathType` (`Prefix`, `Exact`, or `ImplementationSpecific`). Each `gatewayApi.hosts` entry becomes one `HTTPRoute`. The backend uses `service.port`, which must be numeric for the Gateway API `backendRef`.
 
-**Examples:** Example `gatewayApi` values are in [`examples/connect/gateway-api/values.yaml`](../../examples/connect/gateway-api/values.yaml). The kgateway policies that Posit products need (WebSocket upgrades, timeouts, session affinity) are in [`examples/gateway-api/kgateway/`](../../examples/gateway-api/kgateway/).
+**Examples:** See [Configuring Posit Connect with Gateway API](https://docs.posit.co/helm/examples/connect/ingress/gateway-api.html) for example `gatewayApi` values. The kgateway policies that Posit products need are in [Configuring kgateway policies for Posit products](https://docs.posit.co/helm/examples/workbench/ingress/kgateway-policies.html).
 
 ## General principles
 

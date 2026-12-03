@@ -1,0 +1,17 @@
+---
+category: "Ingress"
+---
+
+# Configuring Posit Package Manager with Gateway API
+
+This example deploys Posit Package Manager with a Kubernetes [Gateway API](https://gateway-api.sigs.k8s.io/) `HTTPRoute` instead of an `Ingress`.
+The chart creates one `HTTPRoute` for each entry in `gatewayApi.hosts`. It does not create the `Gateway`, so you must have a `Gateway` and set `gatewayApi.parentRefs` to attach the route to it.
+
+Any Gateway API implementation works. Termination of TLS is set on the `Gateway` listener, not on the `HTTPRoute`.
+
+If you use [kgateway](https://kgateway.dev), also apply the kgateway request timeout and request buffering policy. See [kgateway policies for Posit products](https://docs.posit.co/helm/examples/workbench/ingress/kgateway-policies.html).
+
+{{< include ../_prereqs.qmd >}}
+
+```{.yaml include="rstudio-pm-gateway-api.yaml" filename="values.yaml"}
+```
