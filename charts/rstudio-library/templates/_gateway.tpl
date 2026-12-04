@@ -7,7 +7,8 @@ gateway.networking.k8s.io/v1
 
 {{- /*
   Map Ingress pathType values to Gateway API HTTPPathMatch type values.
-  Takes the pathType string (e.g. Prefix, Exact, ImplementationSpecific).
+  Takes the pathType string (e.g. Prefix, Exact). The Ingress-only value
+  ImplementationSpecific has no Gateway API equivalent and fails the render.
 */ -}}
 {{- define "rstudio-library.gateway.ingressPathTypeToGateway" -}}
 {{- $t := . | default "Prefix" | toString -}}
@@ -15,14 +16,12 @@ gateway.networking.k8s.io/v1
 PathPrefix
 {{- else if eq $t "Exact" -}}
 Exact
-{{- else if eq $t "ImplementationSpecific" -}}
-ImplementationSpecific
 {{- else if eq $t "PathPrefix" -}}
 PathPrefix
 {{- else if eq $t "RegularExpression" -}}
 RegularExpression
 {{- else -}}
-{{- fail (printf "Unsupported path type %q. Use Prefix, Exact, ImplementationSpecific, PathPrefix, or RegularExpression." $t) -}}
+{{- fail (printf "Unsupported path type %q. Use Prefix, Exact, PathPrefix, or RegularExpression." $t) -}}
 {{- end -}}
 {{- end -}}
 

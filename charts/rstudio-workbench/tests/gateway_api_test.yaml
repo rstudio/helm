@@ -143,8 +143,8 @@ tests:
             paths:
               - path: /exact
                 pathType: Exact
-              - path: /impl
-                pathType: ImplementationSpecific
+              - path: /regex
+                pathType: RegularExpression
               - path: /default
     asserts:
       - equal:
@@ -152,13 +152,28 @@ tests:
           value: Exact
       - equal:
           path: spec.rules[0].matches[1].path.type
-          value: ImplementationSpecific
+          value: RegularExpression
       - equal:
           path: spec.rules[0].matches[2].path.type
           value: PathPrefix
       - equal:
           path: spec.rules[0].backendRefs[0].port
           value: 8080
+  - it: should fail on the Ingress-only pathType ImplementationSpecific
+    template: httproute.yaml
+    set:
+      gatewayApi:
+        enabled: true
+        parentRefs:
+          - name: gw
+        hosts:
+          - host: example.com
+            paths:
+              - path: /impl
+                pathType: ImplementationSpecific
+    asserts:
+      - failedTemplate:
+          errorMessage: "Unsupported path type \"ImplementationSpecific\". Use Prefix, Exact, PathPrefix, or RegularExpression."
   - it: should not create HTTPRoute resources when ingress is enabled and gatewayApi is disabled
     template: httproute.yaml
     set:
@@ -194,4 +209,4 @@ tests:
                 pathType: Exat
     asserts:
       - failedTemplate:
-          errorMessage: "Unsupported path type \"Exat\". Use Prefix, Exact, ImplementationSpecific, PathPrefix, or RegularExpression."
+          errorMessage: "Unsupported path type \"Exat\". Use Prefix, Exact, PathPrefix, or RegularExpression."
