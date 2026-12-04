@@ -356,3 +356,31 @@ tests:
             - name: my-service
               port: 9090
         documentIndex: 6
+
+  - it: should fail for a named service port because backendRef needs a number
+    set:
+      testGateway:
+        pathTypes: []
+        path: /
+        pathType: Prefix
+        fullName: rel
+        index: 0
+        serviceName: my-service
+        servicePort: http
+    asserts:
+      - failedTemplate:
+          errorPattern: 'service port "http" must be a number'
+
+  - it: should fail for an empty service port instead of rendering port 0
+    set:
+      testGateway:
+        pathTypes: []
+        path: /
+        pathType: Prefix
+        fullName: rel
+        index: 0
+        serviceName: my-service
+        servicePort: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: 'service port "" must be a number'

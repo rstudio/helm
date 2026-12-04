@@ -5,6 +5,7 @@
 - Add Gateway API helpers in `_gateway.tpl` (`apiVersion`, path match mapping, HTTPRoute naming, service `backendRef`).
 - Fail the render for the `ImplementationSpecific` path type and for unknown path types. Gateway API has no equivalent for `ImplementationSpecific`.
 - Add a hash to HTTPRoute names that exceed 63 characters, so long names that share a prefix stay unique.
+- Fail the render if the `backendRef` service port is not a number, instead of rendering port 0.
 
 ## 0.1.38
 

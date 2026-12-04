@@ -67,12 +67,16 @@ value: {{ $path | quote }}
 {{- end -}}
 
 {{- /*
-  Service backendRef for HTTPRoute (port must be numeric for standard Service refs).
+  Service backendRef for HTTPRoute. The port must be numeric for standard Service refs,
+  so a named port fails the render instead of becoming port 0.
   Takes a dict: "svcName", "svcPort"
 */ -}}
 {{- define "rstudio-library.gateway.serviceBackendRef" -}}
 {{- $svcName := .svcName -}}
 {{- $svcPort := .svcPort -}}
+{{- if not (regexMatch "^[0-9]+$" (toString $svcPort)) -}}
+{{- fail (printf "gatewayApi backendRef service port %q must be a number. Gateway API does not accept named Service ports." (toString $svcPort)) -}}
+{{- end -}}
 - name: {{ $svcName }}
   port: {{ $svcPort | int }}
 {{- end -}}
