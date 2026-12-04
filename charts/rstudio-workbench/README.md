@@ -1,6 +1,6 @@
 # Posit Workbench
 
-![Version: 0.22.10](https://img.shields.io/badge/Version-0.22.10-informational?style=flat-square) ![AppVersion: 2026.11.0](https://img.shields.io/badge/AppVersion-2026.11.0-informational?style=flat-square)
+![Version: 0.22.13](https://img.shields.io/badge/Version-0.22.13-informational?style=flat-square) ![AppVersion: 2026.11.1](https://img.shields.io/badge/AppVersion-2026.11.1-informational?style=flat-square)
 
 #### _Official Helm chart for Posit Workbench_
 
@@ -39,11 +39,11 @@ To ensure a stable production deployment:
 
 ## Installing the chart
 
-To install the chart with the release name `my-release` at version 0.22.10:
+To install the chart with the release name `my-release` at version 0.22.13:
 
 ```{.bash}
 helm repo add rstudio https://helm.rstudio.com
-helm upgrade --install my-release rstudio/rstudio-workbench --version=0.22.10
+helm upgrade --install my-release rstudio/rstudio-workbench --version=0.22.13
 ```
 
 To explore other chart versions, look at:
@@ -849,7 +849,7 @@ When combining `sealedSecret.enabled=true` with rootless mode (`pod.runAsRoot=fa
 | nameOverride | string | `""` | the name of the chart deployment (can be overridden) |
 | nodeSelector | object | `{}` | A map used verbatim as the pod's "nodeSelector" definition |
 | pebble.enabled | bool | `false` | Render for a Pebble-based image. Leave `false` for supervisord-based images. When `true`, nothing is mounted at `/startup/*`; a Pebble layer ConfigMap is mounted into `/var/lib/posit-pebble/layers/` instead. `config.startupCustom` and `config.startupUserProvisioning` are not supported (the chart fails if they are set); use `pebble.layers`. SSSD is controlled by `config.sssd.enabled` (the chart sets `PWB_SSSD`, and fails if `pod.env` sets it). The `rstudio-workbench` service `kill-delay` is `pod.terminationGracePeriodSeconds` minus 10s (minimum 1s), so set the grace period to at least 11s to keep the 10s margin. |
-| pebble.layers | object | `{}` | a map of file name to Pebble layer YAML (a string) for custom services, mounted as individual files in `/var/lib/posit-pebble/layers/`. File names must match `NNN-label.yaml` with NNN between 110 and 999 (the chart itself uses 100-102). Labels must be lowercase letters, digits and single hyphens, start with a letter and be at least 3 characters; order numbers and labels must be unique; `product`, `chart-workbench`, `chart-launcher`, `chart-sssd` and `sssd` are reserved. |
+| pebble.layers | object | `{}` | a map of file name to Pebble layer YAML (a string) for custom services, mounted as individual files in `/var/lib/posit-pebble/layers/`. File names must match `NNN-label.yaml` with NNN between 110 and 999 (the chart itself uses 100-102). Labels must be lowercase letters, digits and single hyphens, start with a letter and be at least 3 characters; order numbers and labels must be unique; `product`, `chart-workbench`, `chart-launcher`, `chart-sssd` and `sssd` are reserved. Pebble does not exit when it cannot exec a service command, so wrap commands as `/bin/sh -c 'exec <cmd>'` (as the chart does) for `on-failure: shutdown` to fire on a missing executable. |
 | pod.annotations | object | `{}` | Additional annotations to add to the rstudio-workbench pods |
 | pod.env | list | `[]` | env is an array of maps that is injected as-is into the "env:" component of the pod.container spec |
 | pod.hostAliases | list | `[]` | Array of hostnames to supply to the main pod |

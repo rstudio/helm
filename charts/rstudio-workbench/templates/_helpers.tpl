@@ -72,14 +72,14 @@ Layers 100-102 sit after the image's 001-product and 002-sssd layers and merge i
 {{- end }}
 {{- $layers := dict }}
 {{- /* Pod grace must outlast kill-delay so Pebble can finish the license deactivation trap. */}}
-{{- $_ := set $layers "100-chart-workbench.yaml" (dict "services" (dict "rstudio-workbench" (dict "override" "merge" "command" "/scripts/prestart-workbench.bash /usr/local/bin/startup.sh" "kill-delay" (printf "%ds" (max 1 (sub (int .Values.pod.terminationGracePeriodSeconds) 10)))))) }}
+{{- $_ := set $layers "100-chart-workbench.yaml" (dict "services" (dict "rstudio-workbench" (dict "override" "merge" "command" "/bin/sh -c 'exec /scripts/prestart-workbench.bash /usr/local/bin/startup.sh'" "kill-delay" (printf "%ds" (max 1 (sub (int .Values.pod.terminationGracePeriodSeconds) 10)))))) }}
 {{- if .Values.launcher.enabled }}
-{{- $_ := set $layers "101-chart-launcher.yaml" (dict "services" (dict "rstudio-launcher" (dict "override" "merge" "command" "/scripts/prestart-launcher.bash /usr/lib/rstudio-server/bin/rstudio-launcher"))) }}
+{{- $_ := set $layers "101-chart-launcher.yaml" (dict "services" (dict "rstudio-launcher" (dict "override" "merge" "command" "/bin/sh -c 'exec /scripts/prestart-launcher.bash /usr/lib/rstudio-server/bin/rstudio-launcher'"))) }}
 {{- else }}
 {{- $_ := set $layers "101-chart-launcher.yaml" (dict "services" (dict "rstudio-launcher" (dict "override" "merge" "startup" "disabled"))) }}
 {{- end }}
 {{- if include "rstudio-workbench.sssd.active" . }}
-{{- $_ := set $layers "102-chart-sssd.yaml" (dict "services" (dict "sssd" (dict "override" "merge" "command" (include "rstudio-workbench.sssd.command" .)))) }}
+{{- $_ := set $layers "102-chart-sssd.yaml" (dict "services" (dict "sssd" (dict "override" "merge" "command" (printf "/bin/sh -c 'exec %s'" (include "rstudio-workbench.sssd.command" . | replace "'" "'\\''"))))) }}
 {{- end }}
 {{- /* Names follow Pebble's layer filename syntax; orders and labels must be unique, and the labels used by the image and chart are reserved. */}}
 {{- $seenOrders := dict }}

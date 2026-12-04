@@ -41,16 +41,16 @@ tests:
     asserts:
       - matchRegex:
           path: data['100-chart-workbench.yaml']
-          pattern: "prestart-workbench.bash /usr/local/bin/startup.sh"
+          pattern: "command: /bin/sh -c 'exec /scripts/prestart-workbench.bash /usr/local/bin/startup.sh'"
       - matchRegex:
           path: data['100-chart-workbench.yaml']
           pattern: "kill-delay: 110s"
       - matchRegex:
           path: data['101-chart-launcher.yaml']
-          pattern: "prestart-launcher.bash .*rstudio-launcher"
+          pattern: "command: /bin/sh -c 'exec /scripts/prestart-launcher.bash /usr/lib/rstudio-server/bin/rstudio-launcher'"
       - matchRegex:
           path: data['102-chart-sssd.yaml']
-          pattern: "(?s)/usr/sbin/sssd\\s+-i -c /etc/sssd/sssd.conf"
+          pattern: "(?s)command: /bin/sh -c 'exec /bin/bash -c .*exec /usr/sbin/sssd\\s+-i -c /etc/sssd/sssd.conf"
   - it: derives kill-delay from the pod grace period
     template: configmap-pebble.yaml
     set:
