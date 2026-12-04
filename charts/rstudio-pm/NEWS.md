@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.20.11
+
+- Add `deployment.labels` to add labels to the Package Manager Deployment. The default is empty, so rendered output does not change.
+  Changing it does not restart pods. See the new Labels section in the README for labelling pods.
+
 ## 0.20.10
 
 - Add `chronicle.localConfig`, which sets a `chronicle-local.gcfg` for the Chronicle bundled with Package Manager

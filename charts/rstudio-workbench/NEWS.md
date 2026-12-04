@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.22.13
+
+- Add `deployment.labels` to add labels to the Workbench Deployment. The default is empty, so rendered output does not change.
+  Changing it does not restart pods. See the new Labels section in the README for labelling pods and launched jobs.
+
 ## 0.22.12
 
 - Fix invalid YAML in the launcher `job.tpl` when a session's working directory is long and contains spaces. `toYaml` wraps long strings at spaces, and the `workingDir` continuation line was not indented, so Kubernetes rejected the Job before the session started. `workingDir` now uses the same `indent` / `trimPrefix` pattern as the other fields in the template. The rendered value is unchanged.
