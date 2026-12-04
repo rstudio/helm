@@ -13,7 +13,7 @@ config:
     RetentionPeriod: "7d"
   Logging:
     Output: "STDOUT"
-    Level: "DEBUG"
+    Level: "INFO"
     Format: "JSON"
   Profiling:
     Enabled: true
