@@ -55,14 +55,16 @@ helm search repo rstudio/posit-chronicle -l
 
 ## Usage
 
-Workbench and Connect each include Chronicle. By default, the Chronicle in each product collects that product's data
-and also stores it, so no other deployment is needed. See the
-[Workbench](https://github.com/rstudio/helm/tree/main/charts/rstudio-workbench#chronicle) and
-[Connect](https://github.com/rstudio/helm/tree/main/charts/rstudio-connect#chronicle) charts.
+On Kubernetes, run Chronicle as a Single Server deployment: one Chronicle server receives the data from every product
+and is the only component that writes to storage. This chart deploys that server. Workbench and Connect each include
+Chronicle, and in this setup the Chronicle in each product only collects, and sends what it collects to the server.
 
-This chart is for a Single Server deployment, where one Chronicle server receives the data from every product and is
-the only component that writes to storage. It deploys that server. The Chronicle in each product then only collects,
-and sends what it collects to this server.
+This keeps storage credentials and the work of aggregating the data out of the product pods, and leaves one writer to
+the storage.
+
+Unless it is pointed at a server, the Chronicle in each product also stores the data it collects, and this chart is
+not needed. See the [Workbench](https://github.com/rstudio/helm/tree/main/charts/rstudio-workbench#chronicle) and
+[Connect](https://github.com/rstudio/helm/tree/main/charts/rstudio-connect#chronicle) charts for that setup.
 
 To point a product at the server, set the following in the product's `chronicle-local.gcfg`, where the address is the
 server's Service:
