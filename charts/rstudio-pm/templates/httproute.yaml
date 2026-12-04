@@ -8,7 +8,7 @@
 {{- $root := . -}}
 {{- $n := 0 -}}
 {{- range $i, $h := .Values.gatewayApi.hosts }}
-{{- if and $h.paths (gt (len $h.paths) 0) }}
+{{- if $h.paths }}
 {{- $host := required (printf "gatewayApi.hosts[%d].host is required when paths are set" $i) $h.host }}
 ---
 apiVersion: {{ $apiVersion }}
