@@ -741,7 +741,7 @@ This chart can optionally create Kubernetes [Gateway API](https://gateway-api.si
 
 **TLS:** Termination is typically configured on the `Gateway` listener or by your controller, not on `HTTPRoute`. This chart does not mirror `ingress.tls` onto Gateway API resources.
 
-**Cross-namespace parents:** If the `Gateway` lives in another namespace, ensure your controller requirements are met (for example a [`ReferenceGrant`](https://gateway-api.sigs.k8s.io/reference/spec/#gateway.networking.k8s.io/v1.ReferenceGrant)).
+**Cross-namespace parents:** If the `Gateway` lives in another namespace, its listeners must allow routes from the release namespace. Set `allowedRoutes.namespaces` on each listener to `from: All` or `from: Selector`. The default is `Same`. You do not need a `ReferenceGrant` for this.
 
 Example:
 
