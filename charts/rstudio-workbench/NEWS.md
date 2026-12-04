@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.22.13
+
+- Add opt-in `pebble.enabled` for images that use Pebble instead of supervisord as PID 1 (posit-dev/images-workbench `workbench` image). In this mode the chart no longer mounts `/startup/*`; it mounts a Pebble layer ConfigMap into `/var/lib/posit-pebble/layers/` that runs the chart's prestart scripts before `rstudio-workbench` / `rstudio-launcher`, disables the launcher when `launcher.enabled: false`, starts SSSD via `PWB_SSSD`, and sets `kill-delay` to `pod.terminationGracePeriodSeconds` minus 10s (minimum 1s, so use a grace period of at least 11s to keep the margin).
+- Add `pebble.layers` for custom Pebble services (mounted as `NNN-label.yaml`, NNN 110-999).
+- `config.startupCustom` and `config.startupUserProvisioning` are supervisord-only; the chart fails if they are set with `pebble.enabled: true`.
+- `pebble.layers` names are validated against Pebble's filename syntax, order numbers and labels must be unique, and the labels `product`, `chart-workbench`, `chart-launcher`, `chart-sssd` and `sssd` are reserved.
+- Pebble mode targets Workbench images released after 2026.11 (template-only rollout; existing tags remain supervisord), so `pebble.enabled` defaults to `false` until `appVersion` moves to a Pebble-based release.
+- In Pebble mode, `launcher.enabled=false` also sets `PWB_LAUNCHER=false`.
+- The chart fails if `pod.env` sets `PWB_SSSD` in Pebble mode; use `config.sssd.enabled`.
+- In Pebble mode, `command` replaces the image ENTRYPOINT and `args` alone are passed to `pebble run`.
+- The prestart scripts pass extra arguments through to the service they exec.
+- Default rendering is unchanged.
+- In Pebble mode, the chart's service commands are wrapped as `/bin/sh -c 'exec ...'` so a missing or non-executable command exits 127 and triggers `on-failure: shutdown` (Pebble itself keeps running when it cannot exec a service). Use the same wrapper in `pebble.layers`.
+
 ## 0.22.12
 
 - Fix invalid YAML in the launcher `job.tpl` when a session's working directory is long and contains spaces. `toYaml` wraps long strings at spaces, and the `workingDir` continuation line was not indented, so Kubernetes rejected the Job before the session started. `workingDir` now uses the same `indent` / `trimPrefix` pattern as the other fields in the template. The rendered value is unchanged.
