@@ -386,7 +386,7 @@ data:
               {{- end }}
               stdinOnce: true
               {{- if .Job.workingDirectory }}
-              workingDir: {{ toYaml .Job.workingDirectory }}
+              workingDir: {{ toYaml .Job.workingDirectory | indent 10 | trimPrefix (repeat 10 " ") }}
               {{- end }}
               {{- if or (ne (len .Job.args) 0) $isShell }}
               args:
@@ -939,7 +939,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config-general: 54f80b6f7bb1f6907787122af2eda8ea77d6b49433c8feb156d01a57eab1f62f
+        checksum/config-general: ba5cd91c225697a2090d6de441608af77d7d29307bfd59c7e76d78c18ec773ce
         checksum/config-prestart: a2f535e18c880759298215f28ad76bb94f5a146ba5d082ddd81c05ebb62c12bb
         checksum/config-secret: 430b73ff69335b3048f037da394321b8a5f15f7e6415d51cbaab07cf99039fed
         checksum/config-session: b0a8c6d16badaae34ad46f1b213c8def08aedd7dd96554657d5a9fd573dd0dd9
