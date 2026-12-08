@@ -317,6 +317,8 @@ job pods to reach Connect's embedded OTel collector directly (pod-to-pod).
 
 To override the advertise host, set `CONNECT_OPENTELEMETRY_COLLECTORADVERTISEHOST` explicitly in `pod.env`.
 
+{{ template "rstudio.labels" . }}
+
 ## Gateway API
 
 This chart can optionally create Kubernetes [Gateway API](https://gateway-api.sigs.k8s.io/) `HTTPRoute` resources that point at the chart `Service`. This is controlled with `gatewayApi.enabled` and is **independent** of the built-in `Ingress` (`ingress.enabled`); you may enable one, both, or neither.

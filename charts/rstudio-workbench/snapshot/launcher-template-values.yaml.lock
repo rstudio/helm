@@ -123,7 +123,7 @@ data:
     launcher-sessions-callback-address=http://release-name-rstudio-workbench.rstudio.svc.cluster.local:80
     launcher-sessions-enabled=1
     launcher-sessions-init-container-image-name=posit/workbench-session-init
-    launcher-sessions-init-container-image-tag=2026.09.0
+    launcher-sessions-init-container-image-tag=2026.11.1
     metrics-enabled=1
     metrics-port=8989
     server-health-check-enabled=1
@@ -149,12 +149,10 @@ data:
   
   
   launcher.kubernetes.profiles.conf: |
-  
     [*]
     allow-unknown-images=1
     container-images=posit/workbench-session:R4.5.2-python3.14.3-ubuntu-24.04
     default-container-image=posit/workbench-session:R4.5.2-python3.14.3-ubuntu-24.04
-  
   
   
   
@@ -408,7 +406,7 @@ data:
               {{- end }}
               stdinOnce: true
               {{- if .Job.workingDirectory }}
-              workingDir: {{ toYaml .Job.workingDirectory }}
+              workingDir: {{ toYaml .Job.workingDirectory | indent 10 | trimPrefix (repeat 10 " ") }}
               {{- end }}
               {{- if or (ne (len .Job.args) 0) $isShell }}
               args:
@@ -868,6 +866,16 @@ rules:
       - "list"
       - "delete"
   - apiGroups:
+      - ""
+    resources:
+      - "configmaps"
+    verbs:
+      - "create"
+      - "get"
+      - "list"
+      - "patch"
+      - "delete"
+  - apiGroups:
       - "batch"
     resources:
       - "jobs"
@@ -913,7 +921,7 @@ metadata:
     helm.sh/chart: rstudio-workbench-VERSION
     app.kubernetes.io/name: rstudio-workbench
     app.kubernetes.io/instance: release-name
-    app.kubernetes.io/version: "2026.09.0"
+    app.kubernetes.io/version: "2026.11.1"
     app.kubernetes.io/managed-by: Helm
 spec:
   type: ClusterIP
@@ -951,10 +959,10 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config-general: f6c452d958f12d6a226b6bf227b2b0847496a3f1bf0f2629ca0c23ccaeeb9a9b
+        checksum/config-general: 1aa37ccef165f1e32be34140bc22d089575fbc553ad146ed2dd4eef38016acfe
         checksum/config-prestart: a2f535e18c880759298215f28ad76bb94f5a146ba5d082ddd81c05ebb62c12bb
         checksum/config-secret: 430b73ff69335b3048f037da394321b8a5f15f7e6415d51cbaab07cf99039fed
-        checksum/config-session: 3a9e721b94876968fc17174cda1166304ecf5e8e7b7de98bec69af8cad21da2b
+        checksum/config-session: 12f25ba5cc5194042292d4df6212ba8969f04f03bc7a89e88c5f2f70ae22d94d
         prometheus.io/scrape: "true"
         prometheus.io/path: "/metrics"
         prometheus.io/port: "8989"
@@ -973,7 +981,7 @@ spec:
       terminationGracePeriodSeconds: 120      
       containers:
       - name: rstudio
-        image: "posit/workbench:2026.09.0-ubuntu-24.04"
+        image: "posit/workbench:2026.11.1-ubuntu-24.04"
         env:
         - name: RSTUDIO_LAUNCHER_STARTUP_HEALTH_CHECK_ARGS
           value: "-fsSL"

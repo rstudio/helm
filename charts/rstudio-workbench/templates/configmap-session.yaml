@@ -1,3 +1,4 @@
+{{- include "rstudio-workbench.config.validate" . }}
 ---
 apiVersion: v1
 kind: ConfigMap

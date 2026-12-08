@@ -173,7 +173,7 @@ tests:
                 pathType: ImplementationSpecific
     asserts:
       - failedTemplate:
-          errorMessage: "Unsupported path type \"ImplementationSpecific\". Use Prefix, Exact, PathPrefix, or RegularExpression."
+          errorMessage: "gatewayApi path type \"ImplementationSpecific\" is not supported: Gateway API has no equivalent. Use Prefix, Exact, or RegularExpression."
   - it: should not create HTTPRoute resources when ingress is enabled and gatewayApi is disabled
     template: httproute.yaml
     set:
@@ -209,4 +209,4 @@ tests:
                 pathType: Exat
     asserts:
       - failedTemplate:
-          errorMessage: "Unsupported path type \"Exat\". Use Prefix, Exact, PathPrefix, or RegularExpression."
+          errorMessage: "unknown gatewayApi path type \"Exat\": use Prefix, PathPrefix, Exact, or RegularExpression"

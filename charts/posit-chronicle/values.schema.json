@@ -46,7 +46,7 @@
         "repository": {
           "description": "Container image repository",
           "type": "string",
-          "default": "rstudio/chronicle"
+          "default": "posit-dev/chronicle"
         },
         "tag": {
           "description": "Container image tag (defaults to .Chart.AppVersion)",
@@ -333,21 +333,22 @@
           "description": "Configuration for logging",
           "type": "object",
           "properties": {
-            "ServiceLog": {
+            "Output": {
               "description": "Logging output destination",
               "type": "string"
             },
-            "ServiceLogLevel": {
+            "Level": {
               "description": "Logging level",
               "type": "string",
-              "pattern": "(?i)^(trace|debug|info|warn|error)$"
+              "pattern": "(?i)^(debug|info|warn|error)$"
             },
-            "ServiceLogFormat": {
+            "Format": {
               "description": "Logging format",
               "type": "string",
-              "pattern": "(?i)^(json|text)$"
+              "pattern": "(?i)^(json|console)$"
             }
-          }
+          },
+          "additionalProperties": false
         },
         "LocalStorage": {
           "description": "Configuration for local storage",
@@ -388,6 +389,10 @@
             },
             "Region": {
               "description": "S3 region",
+              "type": "string"
+            },
+            "Endpoint": {
+              "description": "Endpoint URL for an S3-compatible service",
               "type": "string"
             },
             "if": {
