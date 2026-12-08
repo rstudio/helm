@@ -10164,6 +10164,35 @@ entries:
           url: https://www.rstudio.com/products/team/
     apiVersion: v2
     appVersion: 0.1.35
+    created: "2026-12-08T17:20:36.71997509Z"
+    description: Helm library helpers for use by official RStudio charts
+    digest: 090f001492af0642744e469e3c58eaf87ad8372253f49eacc9eec034c643b1c8
+    home: https://www.rstudio.com
+    icon: https://raw.githubusercontent.com/rstudio/helm/main/images/posit-icon-fullcolor.svg
+    keywords:
+    - rstudio
+    - library
+    - posit
+    maintainers:
+    - email: docker@rstudio.com
+      name: sol-eng
+      url: https://github.com/rstudio/helm
+    name: rstudio-library
+    sources:
+    - https://github.com/rstudio/helm
+    type: library
+    urls:
+    - https://github.com/rstudio/helm/releases/download/rstudio-library-0.1.40/rstudio-library-0.1.40.tgz
+    version: 0.1.40
+  - annotations:
+      artifacthub.io/license: MIT
+      artifacthub.io/links: |
+        - name: RStudio Community
+          url: https://community.rstudio.com/c/r-admin/5
+        - name: About RStudio Team
+          url: https://www.rstudio.com/products/team/
+    apiVersion: v2
+    appVersion: 0.1.35
     created: "2026-12-07T20:42:28.984756518Z"
     description: Helm library helpers for use by official RStudio charts
     digest: 1dbc8e092c1ac8df60a137ee7cd871a547f55cf54b86c8a344a3c4c007640213
@@ -24013,4 +24042,4 @@ entries:
     urls:
     - https://github.com/rstudio/helm/releases/download/rstudio-workbench-0.4.0-rc09/rstudio-workbench-0.4.0-rc09.tgz
     version: 0.4.0-rc09
-generated: "2026-12-08T17:17:59.868122609Z"
+generated: "2026-12-08T17:20:36.72093675Z"
