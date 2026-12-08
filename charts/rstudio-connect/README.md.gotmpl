@@ -317,6 +317,8 @@ job pods to reach Connect's embedded OTel collector directly (pod-to-pod).
 
 To override the advertise host, set `CONNECT_OPENTELEMETRY_COLLECTORADVERTISEHOST` explicitly in `pod.env`.
 
+{{ template "rstudio.labels" . }}
+
 ## General principles
 
 - In most places, we opt to pass Helm values over configmaps. We translate these into the valid `.gcfg` file format

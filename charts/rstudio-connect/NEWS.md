@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.21.7
+
+- Add `deployment.labels` to add labels to the Connect Deployment. The default is empty, so rendered output does not change.
+  Changing it does not restart pods. See the new Labels section in the README for labelling pods and launched jobs.
+
 ## 0.21.6
 
 - Bump Connect version to 2026.11.1

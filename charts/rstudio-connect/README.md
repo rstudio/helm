@@ -1,6 +1,6 @@
 # Posit Connect
 
-![Version: 0.21.6](https://img.shields.io/badge/Version-0.21.6-informational?style=flat-square) ![AppVersion: 2026.11.1](https://img.shields.io/badge/AppVersion-2026.11.1-informational?style=flat-square)
+![Version: 0.21.7](https://img.shields.io/badge/Version-0.21.7-informational?style=flat-square) ![AppVersion: 2026.11.1](https://img.shields.io/badge/AppVersion-2026.11.1-informational?style=flat-square)
 
 #### _Official Helm chart for Posit Connect_
 
@@ -45,11 +45,11 @@ To ensure reproducibility in your environment and insulate yourself from future 
 
 ## Installing the chart
 
-To install the chart with the release name `my-release` at version 0.21.6:
+To install the chart with the release name `my-release` at version 0.21.7:
 
 ```{.bash}
 helm repo add rstudio https://helm.rstudio.com
-helm upgrade --install my-release rstudio/rstudio-connect --version=0.21.6
+helm upgrade --install my-release rstudio/rstudio-connect --version=0.21.7
 ```
 
 To explore other chart versions, look at:
@@ -392,6 +392,62 @@ job pods to reach Connect's embedded OTel collector directly (pod-to-pod).
 
 To override the advertise host, set `CONNECT_OPENTELEMETRY_COLLECTORADVERTISEHOST` explicitly in `pod.env`.
 
+## Labels
+
+Some clusters require labels on workloads, for example to track cost or ownership.
+Each kind of resource gets its labels from its own value:
+
+| Resource | Labels value |
+|---|---|
+| Connect Deployment | `deployment.labels` |
+| Connect server pods | `pod.labels` |
+| Content Jobs | `backends.kubernetes.defaultResourceJobBase`, under `metadata.labels` |
+| Content pods | `backends.kubernetes.defaultResourceJobBase`, under `spec.template.metadata.labels` |
+| Content Services | `backends.kubernetes.defaultResourceServiceBase`, under `metadata.labels` |
+
+With `launcher.enabled`, content uses `launcher.templateValues.job.labels`, `launcher.templateValues.pod.labels`, and `launcher.templateValues.service.labels` instead.
+
+To use the same labels in several places, write them once with a YAML anchor (`&`), then reuse them with an alias (`*`).
+For example:
+
+```yaml
+deployment:
+  labels: &labels
+    costcenter: "1234"
+    team: data
+pod:
+  labels: *labels
+backends:
+  kubernetes:
+    defaultResourceJobBase:
+      metadata:
+        labels: *labels
+      spec:
+        template:
+          metadata:
+            labels: *labels
+    defaultResourceServiceBase:
+      metadata:
+        labels: *labels
+```
+
+gives:
+
+```text
+Resource                    costcenter   team
+--------------------------  ----------   ----
+Connect Deployment          1234         data
+Connect server pods         1234         data
+Content Jobs                1234         data
+Content pods                1234         data
+Content Services            1234         data
+```
+
+- Quote every value, for example `costcenter: "1234"`. If a number, `true` or `false`, or a word like `yes` is not quoted, Kubernetes rejects the Deployment with an error like `json: cannot unmarshal number into Go struct field ObjectMeta.metadata.labels of type string`.
+- On the command line, use `--set-string` instead of `--set`. In Argo CD, set `forceString: true` on the Helm parameter.
+- For an empty value, use `""`, not a key with nothing after it. Depending on the Helm version, an empty key is either removed or rendered as `null`.
+- Changing `deployment.labels` does not restart pods. Changing `pod.labels` restarts the server pods.
+
 ## General principles
 
 - In most places, we opt to pass Helm values over configmaps. We translate these into the valid `.gcfg` file format
@@ -446,6 +502,7 @@ The Helm `config` values are converted into the `rstudio-connect.gcfg` service c
 | command | list | `[]` | The pod's run command. By default, it uses the container's default |
 | config | object | [Posit Connect Configuration Reference](https://docs.posit.co/connect/admin/appendix/off-host/helm-reference/) | A nested map of maps that generates the rstudio-connect.gcfg file |
 | deployment.annotations | object | `{}` | Additional annotations to add to the rstudio-connect deployment |
+| deployment.labels | object | `{}` | Additional labels to add to the rstudio-connect deployment. Quote numbers, for example `costcenter: "1234"` |
 | executionEnvironments | list | `[]` (disabled) | Optional list of execution environments to manage declaratively. Requires Connect version 2026.03.0 or later. When set, the chart renders these into a ConfigMap, mounts it into the Connect pod, and sets ExecutionEnvironments.ConfigFilePath in the Connect configuration. Changes take effect on every helm upgrade without requiring a pod restart or database reset. |
 | extraObjects | list | `[]` | Extra objects to deploy (value evaluated as a template) |
 | fullnameOverride | string | `""` | The full name of the release (can be overridden) |

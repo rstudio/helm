@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.23.1
+
+- Add `deployment.labels` to add labels to the Workbench Deployment. The default is empty, so rendered output does not change.
+  Changing it does not restart pods. See the new Labels section in the README for labelling pods and launched jobs.
+
 ## 0.23.0
 
 - **BREAKING**: the chart now rejects two kinds of config that used to render. Both fail at render

@@ -311,6 +311,8 @@ service:
 deployment:
   # -- Additional annotations to add to the rstudio-workbench deployment
   annotations: {}
+  # -- Additional labels to add to the rstudio-workbench deployment. Quote numbers, for example `costcenter: "1234"`
+  labels: {}
 
 # -- resources define requests and limits for the rstudio-server pod
 resources:

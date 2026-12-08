@@ -86,6 +86,8 @@ strategy:
 deployment:
   # -- Additional annotations to add to the rstudio-connect deployment
   annotations: {}
+  # -- Additional labels to add to the rstudio-connect deployment. Quote numbers, for example `costcenter: "1234"`
+  labels: {}
 service:
   # -- Annotations for the service, for example to specify [an internal load balancer](https://kubernetes.io/docs/concepts/services-networking/service/#internal-load-balancer)
   annotations: {}

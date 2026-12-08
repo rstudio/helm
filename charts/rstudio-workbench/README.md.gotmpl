@@ -183,6 +183,8 @@ Changing `components.positron.version` updates the init container spec on the
 Workbench pod and triggers a pod rollout. This is not a zero-downtime,
 session-only operation.
 
+{{ template "rstudio.labels" . }}
+
 ## General principles
 
 - In most places, we opt to pass Helm values directly into ConfigMaps. We automatically translate these into the
