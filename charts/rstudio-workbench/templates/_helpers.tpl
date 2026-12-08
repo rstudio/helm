@@ -724,3 +724,151 @@ app.kubernetes.io/instance: {{ .Release.Name }}
   {{- $enabled := dig "rserver.conf" "chronicle-enabled" "" .Values.config.server | toString | lower }}
   {{- if and (has $enabled (list "true" "1" "yes" "on")) .Values.chronicle.remoteServer.enabled }}true{{- end }}
 {{- end -}}
+
+{{- /*
+  The config.server, config.session and config.profiles sections render every file as .ini, the
+  same way whatever its name. Two tables describe the files that need more than that. They drive
+  only the checks in rstudio-workbench.config.validate and the NOTES warnings, never rendering.
+
+  Each row has:
+    pattern: a regular expression matched against the file name
+    scopes: (table 1 only) the keys under .Values.config the row applies to
+*/ -}}
+
+{{- /*
+  Table 1: rules for where a file can go and how it can be written. The first matching row wins.
+    allow: true, if the file is fine as written
+    message: otherwise, the error, after "config.<scope>.<file>: "
+    stringOk: true, if a string is fine (the file just isn't .ini, so a map or a list won't work)
+  An empty value, such as the notifications.conf: {} default, is always fine.
+*/ -}}
+{{- define "rstudio-workbench.config.fileRules" -}}
+- scopes: [profiles]
+  pattern: '^launcher\..+\.profiles\.conf$'
+  allow: true
+- scopes: [profiles]
+  pattern: '.*'  # any other file in config.profiles
+  message: >-
+    config.profiles only takes launcher.*.profiles.conf files. Move it to config.server.
+- scopes: [server]
+  pattern: '^notifications\.conf$'
+  message: >-
+    Sessions read notifications.conf, so move it to config.session, as a string
+    (notifications.conf: |).
+- scopes: [session]
+  pattern: '^notifications\.conf$'
+  stringOk: true
+  message: >-
+    notifications.conf is a DCF file, not an .ini file. Write the whole file as a string
+    (notifications.conf: |).
+- scopes: [server, session]
+  pattern: '^r-versions$'
+  stringOk: true
+  message: >-
+    r-versions is a DCF file, not an .ini file. Write the whole file as a string
+    (r-versions: |) in config.session, where both the server and sessions read it.
+- scopes: [server, session]
+  pattern: '\.json$'
+  stringOk: true
+  message: >-
+    This is a JSON file, not an .ini file. Write the whole file as a string.
+{{- end }}
+
+{{- /*
+  Table 2: .ini files that depend on the order of their sections or entries, wherever they are
+  placed (where a file may go is table 1's job). Only these accept a list
+  (rstudio-library.config.ini's list form, which keeps the order written), and writing one as a
+  map gets a NOTES warning.
+    label: the file name as shown to users
+*/ -}}
+{{- define "rstudio-workbench.config.orderedFiles" -}}
+- pattern: '^profiles$'
+  label: profiles
+- pattern: '^launcher\..+\.profiles\.conf$'
+  label: launcher.*.profiles.conf
+- pattern: '^launcher\..+\.resources\.conf$'
+  label: launcher.*.resources.conf
+- pattern: '^repos\.conf$'
+  label: repos.conf
+{{- end }}
+
+{{- /*
+  Finds the row of a config file table that matches a file
+
+  Takes a dict:
+    table: the name of the table template
+    scope: the key under .Values.config
+    file: the file name
+  Returns the first matching row as YAML (use fromYaml), or an empty string. A row without scopes
+  matches in every section.
+*/ -}}
+{{- define "rstudio-workbench.config.match" -}}
+{{- $scope := .scope }}
+{{- $file := .file }}
+{{- $match := "" }}
+{{- range $row := (include .table . | fromYamlArray) }}
+  {{- if and (not $match) (or (not $row.scopes) (has $scope $row.scopes)) (regexMatch $row.pattern $file) }}
+    {{- $match = toYaml $row }}
+  {{- end }}
+{{- end }}
+{{- $match }}
+{{- end }}
+
+{{- /*
+  Checks the files in config.server, config.session, config.profiles and config.serverDcf, in
+  order, failing on the first problem:
+    1. Each file follows its rule in table 1.
+    2. A file name is in only one of config.server, config.serverDcf and config.profiles: all three
+       are written to the same ConfigMap, where the last copy silently wins.
+    3. Only order-sensitive .ini files (table 2) are written as a list.
+    4. config.session.repos.conf has a CRAN entry: Workbench ignores the file without one. Its
+       default in values.yaml is a list, and Helm replaces a list default as a whole instead of
+       merging into it, so a value that leaves CRAN out no longer gets it from the default. A
+       string is used as-is, and null omits the file.
+*/ -}}
+{{- define "rstudio-workbench.config.validate" -}}
+{{- $config := .Values.config }}
+{{- range $scope := list "server" "session" "profiles" }}
+  {{- range $file, $content := (get $config $scope | default dict) }}
+    {{- $rule := include "rstudio-workbench.config.match" (dict "table" "rstudio-workbench.config.fileRules" "scope" $scope "file" $file) | fromYaml }}
+    {{- if and $rule.message (not $rule.allow) $content (not (and $rule.stringOk (kindIs "string" $content))) }}
+      {{- fail (printf "\n\nconfig.%s.%s: %s" $scope $file $rule.message) }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+{{- $seen := dict }}
+{{- range $scope := list "server" "serverDcf" "profiles" }}
+  {{- range $file, $content := (get $config $scope | default dict) }}
+    {{- if not (kindIs "invalid" $content) }}
+      {{- if hasKey $seen $file }}
+        {{- fail (printf "\n\nconfig.%s.%s and config.%s.%s are both written to /mnt/configmap/rstudio/%s, so only one would be used (one of them may be a chart default). Set it in one place only." (get $seen $file) $file $scope $file $file) }}
+      {{- end }}
+      {{- $_ := set $seen $file $scope }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+{{- $accepted := list }}
+{{- range $row := (include "rstudio-workbench.config.orderedFiles" . | fromYamlArray) }}
+  {{- $accepted = append $accepted $row.label }}
+{{- end }}
+{{- range $scope := list "server" "session" "profiles" }}
+  {{- range $file, $content := (get $config $scope | default dict) }}
+    {{- if and (kindIs "slice" $content) (not (include "rstudio-workbench.config.match" (dict "table" "rstudio-workbench.config.orderedFiles" "scope" $scope "file" $file))) }}
+      {{- fail (printf "\n\nconfig.%s.%s is written as a list, but only order-sensitive files accept a list (%s). Write it as a map; to repeat a section, give that section a list of maps." $scope $file (join ", " $accepted)) }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+{{- $session := default dict $config.session }}
+{{- $repos := get $session "repos.conf" }}
+{{- if and (hasKey $session "repos.conf") (or (kindIs "map" $repos) (kindIs "slice" $repos)) }}
+  {{- $hasCran := false }}
+  {{- range $entry := (kindIs "map" $repos | ternary (list $repos) $repos) }}
+    {{- if and (kindIs "map" $entry) (hasKey $entry "CRAN") }}
+      {{- $hasCran = true }}
+    {{- end }}
+  {{- end }}
+  {{- if not $hasCran }}
+    {{- fail "\n\nconfig.session.repos.conf has no CRAN entry, and Workbench ignores a repos.conf without one. Setting repos.conf replaces the chart's default instead of adding to it, so include CRAN yourself (the default is `- CRAN: https://packagemanager.posit.co/cran/__linux__/noble/latest`). Set repos.conf to null to omit the file." }}
+  {{- end }}
+{{- end }}
+{{- end }}

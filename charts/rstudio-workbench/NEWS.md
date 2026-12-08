@@ -1,8 +1,27 @@
 # Changelog
 
-## 0.22.13
+## 0.24.0
 
 - BREAKING: when Chronicle is enabled (`chronicle-enabled` in `rserver.conf`), the chart now runs it as an agent that sends to a separate Chronicle server and stores nothing in the Workbench pod. The server is deployed with the `posit-chronicle` chart, and the address defaults to `http://posit-chronicle.<namespace>.svc.cluster.local`; set `chronicle.remoteServer.address` for a server anywhere else. An install where the Chronicle in the Workbench pod stores the data has to set `chronicle.remoteServer.enabled: false` to keep doing so; without it, the data is sent to the server address and is lost if no server is there. Sending to a server needs Workbench 2026.11 or later.
+
+## 0.23.0
+
+- **BREAKING**: the chart now rejects two kinds of config that used to render. Both fail at render
+  time, before anything changes in the cluster:
+  - `config.session.repos.conf` must include a `CRAN` entry. Its default in `values.yaml` is now a
+    list, which Helm replaces instead of merging into, so a `repos.conf` that relied on the default
+    `CRAN` being merged in now fails. Add `CRAN` to your values.
+  - `config.profiles` only takes `launcher.*.profiles.conf` files. Move any other file there, such
+    as `launcher.kubernetes.resources.conf`, to `config.server`, where it renders the same.
+- Order-sensitive config files (`profiles`, `launcher.*.profiles.conf`, `launcher.*.resources.conf`
+  and `repos.conf`) can now be written as a list, which keeps the order written. A map still works,
+  with a warning in NOTES. See "How values become `.ini` files" in the README.
+- Config files that Workbench can't read now fail at render time, with an error that says how to
+  fix them, instead of rendering an unusable file. So does a file name set in more than one of
+  `config.server`, `config.serverDcf` and `config.profiles`, and `notifications.conf` in
+  `config.server`, which sessions on Kubernetes never saw.
+- Config checksums change, so pods restart once on upgrade.
+- Update the `rstudio-library` dependency to 0.1.39.
 
 ## 0.22.12
 
