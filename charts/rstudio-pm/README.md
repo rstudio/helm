@@ -231,7 +231,7 @@ Package Manager server pods 1234         data
 - On the command line, use `--set-string` instead of `--set`. In Argo CD, set `forceString: true` on the Helm parameter.
 - For an empty value, use `""`, not a key with nothing after it. Depending on the Helm version, an empty key is either removed or rendered as `null`.
 - Changing `deployment.labels` does not restart pods. Changing `pod.labels` restarts the server pods.
-- The upgrade Job that runs when `enableMigration` is `true` gets only the chart's own labels.
+- The upgrade Job that runs when `enableMigration` is `true` and `sharedStorage.create` or `sharedStorage.mount` is `true` gets only the chart's own labels.
 
 ## General principles
 

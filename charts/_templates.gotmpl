@@ -253,7 +253,7 @@ gives:
 - Session labels need `launcher.useTemplates: true` (the default). They do not apply to sessions on additional Launcher clusters ([#942](https://github.com/rstudio/helm/issues/942)).
 {{- end }}
 {{- if not (or $workbench $connect) }}
-- The upgrade Job that runs when `enableMigration` is `true` gets only the chart's own labels.
+- The upgrade Job that runs when `enableMigration` is `true` and `sharedStorage.create` or `sharedStorage.mount` is `true` gets only the chart's own labels.
 {{- end }}
 
 {{- end }}
