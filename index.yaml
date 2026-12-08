@@ -10957,6 +10957,24 @@ entries:
   rstudio-library-test:
   - apiVersion: v2
     appVersion: 0.1.0
+    created: "2026-12-08T17:20:43.23674154Z"
+    dependencies:
+    - name: rstudio-library
+      repository: file://../../charts/rstudio-library
+      version: '>= 0.1.0, < 1.0.0'
+    description: Test harness for rstudio-library templates
+    digest: 08996f840fe65d0deebaee8a3bcd044e7fc4da5a2966e481b2002869f9be7c3d
+    maintainers:
+    - email: docker@posit.co
+      name: rstudio
+      url: https://github.com/rstudio/helm
+    name: rstudio-library-test
+    type: application
+    urls:
+    - https://github.com/rstudio/helm/releases/download/rstudio-library-test-0.1.4/rstudio-library-test-0.1.4.tgz
+    version: 0.1.4
+  - apiVersion: v2
+    appVersion: 0.1.0
     created: "2026-12-07T20:42:35.099780816Z"
     dependencies:
     - name: rstudio-library
@@ -24042,4 +24060,4 @@ entries:
     urls:
     - https://github.com/rstudio/helm/releases/download/rstudio-workbench-0.4.0-rc09/rstudio-workbench-0.4.0-rc09.tgz
     version: 0.4.0-rc09
-generated: "2026-12-08T17:20:36.72093675Z"
+generated: "2026-12-08T17:20:43.23735577Z"
