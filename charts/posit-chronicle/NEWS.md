@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.6.1
+- Add `persistence.serverIdSecretName`, a stable server ID from a Secret instead of a volume.
+
 ## 0.6.0
 - The chart is no longer deprecated. It deploys a Chronicle server for a Single Server deployment, where the Chronicle
   bundled with Workbench and Connect sends its data to this server.

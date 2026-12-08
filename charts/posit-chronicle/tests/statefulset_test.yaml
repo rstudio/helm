@@ -336,6 +336,29 @@ tests:
         content:
           name: state
           emptyDir: {}
+  - it: should mount a secret for the server ID if persistence is disabled and a secret name is given
+    set:
+      persistence:
+        enabled: false
+        serverIdSecretName: chronicle-server-id
+    asserts:
+    - contains:
+        path: spec.template.spec.containers[0].volumeMounts
+        content:
+          name: state
+          mountPath: /var/lib/posit-chronicle
+          readOnly: true
+    - contains:
+        path: spec.template.spec.volumes
+        content:
+          name: state
+          secret:
+            secretName: chronicle-server-id
+    - notContains:
+        path: spec.template.spec.volumes
+        content:
+          name: state
+          emptyDir: {}
   - it: should mount an emptyDir for the management socket
     asserts:
     - contains:

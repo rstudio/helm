@@ -80,6 +80,9 @@ spec:
         {{- else }}
         - name: state
           mountPath: {{ include "posit-chronicle.stateDir" . }}
+          {{- if .Values.persistence.serverIdSecretName }}
+          readOnly: true
+          {{- end }}
         {{- end }}
         - name: runtime
           mountPath: {{ include "posit-chronicle.runtimeDir" . }}
@@ -103,7 +106,12 @@ spec:
       volumes:
       {{- if not .Values.persistence.enabled }}
       - name: state
+        {{- if .Values.persistence.serverIdSecretName }}
+        secret:
+          secretName: {{ .Values.persistence.serverIdSecretName }}
+        {{- else }}
         emptyDir: {}
+        {{- end }}
       {{- end }}
       - name: runtime
         emptyDir: {}

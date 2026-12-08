@@ -107,6 +107,9 @@ persistence:
   # -- Finalizers for the PVC
   finalizers:
     - kubernetes.io/pvc-protection
+  # -- Name of a Secret with a `server-id` key to use as the server's ID when `persistence.enabled=false`. Without
+  #    it, the ID is generated into an `emptyDir` and replaced on every restart
+  serverIdSecretName: ""
 
 # -- Additional secrets to mount to the Chronicle server pod
 extraSecretMounts: []

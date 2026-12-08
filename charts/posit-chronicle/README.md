@@ -1,6 +1,6 @@
 # Posit Chronicle
 
-![Version: 0.6.0](https://img.shields.io/badge/Version-0.6.0-informational?style=flat-square) ![AppVersion: 1.10.0](https://img.shields.io/badge/AppVersion-1.10.0-informational?style=flat-square)
+![Version: 0.6.1](https://img.shields.io/badge/Version-0.6.1-informational?style=flat-square) ![AppVersion: 1.10.0](https://img.shields.io/badge/AppVersion-1.10.0-informational?style=flat-square)
 
 #### _Official Helm chart for Posit Chronicle Server_
 
@@ -40,11 +40,11 @@ To ensure a stable production deployment:
 
 ## Installing the chart
 
-To install the chart with the release name `my-release` at version 0.6.0:
+To install the chart with the release name `my-release` at version 0.6.1:
 
 ```{.bash}
 helm repo add rstudio https://helm.rstudio.com
-helm upgrade --install my-release rstudio/posit-chronicle --version=0.6.0
+helm upgrade --install my-release rstudio/posit-chronicle --version=0.6.1
 ```
 
 To explore other chart versions, look at:
@@ -102,6 +102,23 @@ include, so the server can be upgraded on its own, ahead of the products.
 The server names its partition of the data with an ID that it generates on first start. With `persistence.enabled=true`
 the ID is kept on the data volume, at `config.LocalStorage.Path`, so the server keeps it across restarts. Keep
 persistence enabled when storing data in S3 as well; the volume then holds only the ID and can be small.
+
+Set `persistence.enabled=false` and `persistence.serverIdSecretName` to the name of a Secret with a `server-id` key,
+and the chart mounts that Secret as the server's ID instead of a volume. Create the Secret yourself, with an ID you
+generate once and never reuse for another server on the same bucket prefix:
+
+```{.bash}
+kubectl create secret generic chronicle-server-id --from-literal=server-id="$(uuidgen)"
+```
+
+```yaml
+persistence:
+  enabled: false
+  serverIdSecretName: "chronicle-server-id"
+```
+
+Without `persistence.serverIdSecretName`, disabling persistence puts the ID in an `emptyDir` that is replaced with a
+new ID on every restart.
 
 ## HTTPS Configuration
 
@@ -307,6 +324,7 @@ reference page](https://docs.posit.co/chronicle/appendix/library/advanced-server
 | persistence.finalizers | list | `["kubernetes.io/pvc-protection"]` | Finalizers for the PVC |
 | persistence.labels | object | `{}` | Additional labels for the PVC |
 | persistence.selectorLabels | object | `{}` | Selector to match an existing Persistent Volume for the data PVC |
+| persistence.serverIdSecretName | string | `""` | Name of a Secret with a `server-id` key to use as the server's ID when `persistence.enabled=false`. Without    it, the ID is generated into an `emptyDir` and replaced on every restart |
 | persistence.size | string | `"10Gi"` | Size of the data volume |
 | persistence.storageClassName | string | `""` | Persistent Volume Storage Class, defaults to the default Storage Class for the cluster |
 | pod.affinity | object | `{}` | A map used verbatim as the pod "affinity" definition |

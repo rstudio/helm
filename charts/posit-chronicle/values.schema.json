@@ -250,6 +250,10 @@
           "items": {
             "type": "string"
           }
+        },
+        "serverIdSecretName": {
+          "description": "Name of a Secret with a server-id key to use as the server's ID when enabled=false",
+          "type": "string"
         }
       }
     },

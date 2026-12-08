@@ -58,6 +58,23 @@ The server names its partition of the data with an ID that it generates on first
 the ID is kept on the data volume, at `config.LocalStorage.Path`, so the server keeps it across restarts. Keep
 persistence enabled when storing data in S3 as well; the volume then holds only the ID and can be small.
 
+Set `persistence.enabled=false` and `persistence.serverIdSecretName` to the name of a Secret with a `server-id` key,
+and the chart mounts that Secret as the server's ID instead of a volume. Create the Secret yourself, with an ID you
+generate once and never reuse for another server on the same bucket prefix:
+
+```{.bash}
+kubectl create secret generic chronicle-server-id --from-literal=server-id="$(uuidgen)"
+```
+
+```yaml
+persistence:
+  enabled: false
+  serverIdSecretName: "chronicle-server-id"
+```
+
+Without `persistence.serverIdSecretName`, disabling persistence puts the ID in an `emptyDir` that is replaced with a
+new ID on every restart.
+
 ## HTTPS Configuration
 
 Chronicle can be configured to use HTTPS for secure communication. The
