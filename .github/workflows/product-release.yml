@@ -11,9 +11,8 @@ on:
           - connect
           - workbench
           - package-manager
-          - chronicle
       version:
-        description: "Product version to set as appVersion (e.g. 2026.03.0, or 1.11.0 for chronicle)"
+        description: "Product version to set as appVersion (e.g. 2026.03.0)"
         required: true
         type: string
       python_version:
@@ -57,11 +56,6 @@ jobs:
               echo "image=posit/package-manager" >> "$GITHUB_OUTPUT"
               echo "os-tag=ubuntu-24.04" >> "$GITHUB_OUTPUT"
               ;;
-            chronicle)
-              echo "name=posit-chronicle" >> "$GITHUB_OUTPUT"
-              echo "image=ghcr.io/posit-dev/chronicle" >> "$GITHUB_OUTPUT"
-              echo "os-tag=" >> "$GITHUB_OUTPUT"
-              ;;
             *)
               echo "::error::Unknown product: $PRODUCT"
               exit 1
@@ -87,18 +81,11 @@ jobs:
         id: app-version
         env:
           APP_VERSION: ${{ inputs.version }}
-          PRODUCT: ${{ inputs.product }}
         run: |
-          # Strip pre-release/build metadata, and a leading "v" (e.g. chronicle tags)
+          # Strip pre-release/build metadata
           APP_VERSION="${APP_VERSION%%[+-]*}"
-          APP_VERSION="${APP_VERSION#v}"
 
-          if [ "$PRODUCT" = "chronicle" ]; then
-            if [[ ! "$APP_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-              echo "::error::Invalid version format: $APP_VERSION (expected semver, e.g. 1.11.0)"
-              exit 1
-            fi
-          elif [[ ! "$APP_VERSION" =~ ^[0-9]{4}\.[0-9]{2}\.[0-9]+$ ]]; then
+          if [[ ! "$APP_VERSION" =~ ^[0-9]{4}\.[0-9]{2}\.[0-9]+$ ]]; then
             echo "::error::Invalid version format: $APP_VERSION (expected YYYY.MM.PATCH)"
             exit 1
           fi
@@ -167,13 +154,8 @@ jobs:
           NEW_VERSION="${MAJOR}.${MINOR}.$((PATCH + 1))"
           yq -i ".version = \"$NEW_VERSION\"" "$CHART"
 
-          # Update main image annotation ({version}-{os-tag} format, or bare {version} when there's no os-tag)
-          if [ -n "$OS_TAG" ]; then
-            NEW_TAG="${APP_VERSION}-${OS_TAG}"
-          else
-            NEW_TAG="${APP_VERSION}"
-          fi
-          yq -i "(.annotations.\"artifacthub.io/images\" | select(. != null)) |= sub(\"${IMAGE}:[^\n]*\", \"${IMAGE}:${NEW_TAG}\")" "$CHART"
+          # Update main image annotation ({version}-{os-tag} format)
+          yq -i "(.annotations.\"artifacthub.io/images\" | select(. != null)) |= sub(\"${IMAGE}:[^\n]*\", \"${IMAGE}:${APP_VERSION}-${OS_TAG}\")" "$CHART"
 
           # connect-content-init is OS-agnostic; tag is just the version
           if [ -n "$INIT_IMAGE" ]; then
@@ -211,7 +193,7 @@ jobs:
           NEWS="charts/${CHART_NAME}/NEWS.md"
 
           # Capitalize product name for changelog
-          DISPLAY_NAME=$(echo "$PRODUCT" | sed 's/connect/Connect/;s/workbench/Workbench/;s/package-manager/Package Manager/;s/chronicle/Chronicle/')
+          DISPLAY_NAME=$(echo "$PRODUCT" | sed 's/connect/Connect/;s/workbench/Workbench/;s/package-manager/Package Manager/')
 
           # Build the new entry and prepend it after the heading line
           {
@@ -243,7 +225,7 @@ jobs:
           delete-branch: true
           title: "Update ${{ inputs.product }} to ${{ steps.app-version.outputs.value }}"
           body: |
-            ${{ inputs.product == 'chronicle' && format('Automated update from the [posit-dev/chronicle](https://github.com/posit-dev/chronicle/releases/tag/v{0}) release.', steps.app-version.outputs.value) || format('Automated update from `posit-dev/images-{0}` production build.', inputs.product) }}
+            Automated update from `posit-dev/images-${{ inputs.product }}` production build.
 
             - Chart: `${{ steps.chart.outputs.name }}`
             - appVersion: `${{ steps.current.outputs.app-version }}` → `${{ steps.app-version.outputs.value }}`
