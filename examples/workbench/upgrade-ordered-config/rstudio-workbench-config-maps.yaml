@@ -1,0 +1,70 @@
+# Config files written as maps, the only form before chart version 0.23.0.
+# Each file is annotated with what changes when it is rewritten as a list.
+# See rstudio-workbench-config-lists.yaml for the same configuration in the list form.
+
+config:
+  server:
+    # A map is rendered sorted by name, so this file is written as:
+    #   [*], [@admins], [@data-science]
+    # The last matching section wins, so an admin who is also in `data-science` gets
+    # `session-limit=5`, not 20.
+    # Becomes: a list, in the order the sections should apply.
+    profiles:
+      "*":
+        session-limit: 2
+      "@data-science":
+        session-limit: 5
+      "@admins":
+        session-limit: 20
+
+    # Rendered sorted by name: [large], [medium], [small]. The first resource profile is
+    # pre-selected, so new sessions default to `large`.
+    # Becomes: a list, with the profile to pre-select first.
+    launcher.kubernetes.resources.conf:
+      small:
+        name: Small
+        cpus: 1
+        mem-mb: 2048
+      medium:
+        name: Medium
+        cpus: 2
+        mem-mb: 4096
+      large:
+        name: Large
+        cpus: 4
+        mem-mb: 8192
+
+    # Files that don't depend on order stay as maps. Nothing changes here: the chart still
+    # merges its default `name` and `type` into `cluster`.
+    launcher.conf:
+      cluster:
+        allowed-groups: workbench-users
+
+  profiles:
+    # Rendered sorted by name: [*], [@admins], [@data-science]. As in `profiles` above, an admin
+    # who is also in `data-science` gets the `data-science` limits.
+    # Becomes: a list, in the order the sections should apply.
+    launcher.kubernetes.profiles.conf:
+      "*":
+        default-cpus: "1.0"
+        default-mem-mb: "2048"
+        max-cpus: "2.0"
+        max-mem-mb: "4096"
+      "@data-science":
+        max-cpus: "4.0"
+        max-mem-mb: "8192"
+      "@admins":
+        max-cpus: "8.0"
+        max-mem-mb: "16384"
+
+  session:
+    # Relies on the chart's default `CRAN` entry being merged in, and is rendered sorted by
+    # name: CRAN, Internal. From 0.23.0 the default is a list, which this map replaces, so the
+    # chart fails with "repos.conf has no CRAN entry".
+    # Becomes: a list of every repository, including `CRAN`, in the order R should search them.
+    repos.conf:
+      Internal: https://packages.example.com/internal/latest
+
+    # Stays a map. Nothing changes here.
+    rsession.conf:
+      session-timeout-minutes: 60

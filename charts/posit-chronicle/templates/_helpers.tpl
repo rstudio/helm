@@ -96,3 +96,22 @@ Generate annotations for various resources
 {{- toYaml . }}
 {{- end }}
 {{- end }}
+
+{{/*
+Directory for the server ID, which names this server's partition of the data. It is kept on the data volume when
+persistence is enabled, so that the server keeps its ID across restarts.
+*/}}
+{{- define "posit-chronicle.stateDir" -}}
+{{- if .Values.persistence.enabled }}
+{{- .Values.config.LocalStorage.Path }}
+{{- else }}
+{{- "/var/lib/posit-chronicle" }}
+{{- end }}
+{{- end }}
+
+{{/*
+Directory for the management socket that `chronicle status` and `chronicle restructure` use
+*/}}
+{{- define "posit-chronicle.runtimeDir" -}}
+/run/posit-chronicle
+{{- end }}

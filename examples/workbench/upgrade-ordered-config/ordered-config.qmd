@@ -1,0 +1,115 @@
+---
+category: "Upgrade"
+---
+
+# Upgrading order-sensitive config files to lists
+
+This guide covers rewriting Posit Workbench config files from maps to lists in your Helm values. Chart version 0.23.0
+added the list form, which keeps the order you write.
+
+Workbench reads some config files top to bottom, so the order of their sections or entries changes how they behave.
+The chart renders a map sorted by name, which loses the order you wrote it in. A list is rendered in the order written.
+
+:::{.callout-important}
+The list form requires `rstudio-workbench` chart version 0.23.0 or later.
+:::
+
+## Which files to rewrite
+
+| File | Why order matters | Action |
+| --- | --- | --- |
+| `profiles` | the last matching section wins | Rewrite as a list |
+| `launcher.*.profiles.conf` | the last matching section wins | Rewrite as a list |
+| `launcher.*.resources.conf` | resource profiles are listed in order, and the first is pre-selected | Rewrite as a list |
+| `repos.conf` | the order of the entries is the order of R's repositories | Rewrite as a list that includes `CRAN` |
+| Any other `.ini` file (`rserver.conf`, `launcher.conf`, `rsession.conf`, ...) | order doesn't matter | Keep as a map |
+
+A map still works for the first four files. It's rendered sorted by name, and the chart prints a warning after install
+that lists each file to rewrite.
+
+## What you must change
+
+:::{.callout-important}
+From chart version 0.23.0, `config.session.repos.conf` must include a `CRAN` entry. The chart's default is now a list,
+and Helm replaces a list default as a whole instead of merging into it. A `repos.conf` that relied on the default
+`CRAN` being merged in fails when the chart is rendered, before anything changes in the cluster.
+
+`config.profiles` also only takes `launcher.*.profiles.conf` files from chart version 0.23.0. Move any other file there,
+such as `launcher.kubernetes.resources.conf`, to `config.server`, where it renders the same.
+:::
+
+```yaml
+# Before: the chart's default CRAN was merged in
+config:
+  session:
+    repos.conf:
+      Internal: https://packages.example.com/internal/latest
+
+# After: the list is the whole file, so it includes CRAN
+config:
+  session:
+    repos.conf:
+      - Internal: https://packages.example.com/internal/latest
+      - CRAN: https://packagemanager.posit.co/cran/__linux__/noble/latest
+```
+
+## Rewriting a map as a list
+
+Put `- ` in front of each section or entry, and indent what's under it by two more spaces. Then put the entries in the
+order Workbench should read them.
+
+### Sections: `profiles`, `launcher.*.profiles.conf` and `launcher.*.resources.conf`
+
+In the map below, the chart writes `[@admins]` before `[@data-science]`. The last matching section wins, so an admin
+who is also in `data-science` gets a session limit of 5.
+
+```yaml
+# Before: rendered as [*], [@admins], [@data-science]
+config:
+  server:
+    profiles:
+      "*":
+        session-limit: 2
+      "@data-science":
+        session-limit: 5
+      "@admins":
+        session-limit: 20
+
+# After: rendered as [*], [@data-science], [@admins]
+config:
+  server:
+    profiles:
+      - "*":
+          session-limit: 2
+      - "@data-science":
+          session-limit: 5
+      - "@admins":
+          session-limit: 20
+```
+
+`config.profiles.launcher.kubernetes.profiles.conf` is rewritten the same way. The chart still merges its session
+image settings into the `"*"` entry, which may appear only once.
+
+### Entries: `repos.conf`
+
+Each entry of the list is one repository. See [What you must change](#what-you-must-change) for an example.
+
+## Several values files
+
+Helm merges maps from several values files (`-f base.yaml -f prod.yaml`) key by key, but a list replaces the earlier
+value as a whole. Once a file is a list, a later values file can't change just one section: it has to repeat the whole
+file. Keep each order-sensitive file in one values file.
+
+## Complete before/after reference
+
+The same configuration, written both ways. The comments in each file describe how it maps to the other.
+
+**Before** (maps):
+
+```{.yaml include="rstudio-workbench-config-maps.yaml" filename="values.yaml (maps)"}
+```
+
+**After** (lists):
+
+```{.yaml include="rstudio-workbench-config-lists.yaml" filename="values.yaml (lists)"}
+```

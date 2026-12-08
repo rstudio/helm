@@ -171,7 +171,7 @@ tests:
         path: spec.template.spec.containers
         content:
           name: posit-chronicle
-          image: "ghcr.io/rstudio/chronicle:9999.9.9"
+          image: "ghcr.io/posit-dev/chronicle:9999.9.9"
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
@@ -182,6 +182,8 @@ tests:
           volumeMounts:
           - name: test-release-posit-chronicle
             mountPath: /opt/chronicle-data
+          - name: runtime
+            mountPath: /run/posit-chronicle
           - name: config
             mountPath: /etc/posit-chronicle/posit-chronicle.gcfg
             subPath: posit-chronicle.gcfg
@@ -226,7 +228,7 @@ tests:
     asserts:
     - equal:
         path: spec.template.spec.containers[0].image
-        value: "ghcr.io/rstudio/chronicle:9999.9.9@sha256:1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef"
+        value: "ghcr.io/posit-dev/chronicle:9999.9.9@sha256:1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef"
   - it: should set the image pull policy to Always if given
     set:
       image:
@@ -312,6 +314,40 @@ tests:
         content:
           name: test-release-posit-chronicle
           mountPath: /opt/chronicle-data
+  - it: should mount an emptyDir for the server ID if persistence is disabled
+    set:
+      persistence:
+        enabled: false
+    asserts:
+    - contains:
+        path: spec.template.spec.containers[0].volumeMounts
+        content:
+          name: state
+          mountPath: /var/lib/posit-chronicle
+    - contains:
+        path: spec.template.spec.volumes
+        content:
+          name: state
+          emptyDir: {}
+  - it: should not define a separate volume for the server ID if persistence is enabled
+    asserts:
+    - notContains:
+        path: spec.template.spec.volumes
+        content:
+          name: state
+          emptyDir: {}
+  - it: should mount an emptyDir for the management socket
+    asserts:
+    - contains:
+        path: spec.template.spec.containers[0].volumeMounts
+        content:
+          name: runtime
+          mountPath: /run/posit-chronicle
+    - contains:
+        path: spec.template.spec.volumes
+        content:
+          name: runtime
+          emptyDir: {}
   - it: should mount extra secrets to container if specified
     set:
       extraSecretMounts:

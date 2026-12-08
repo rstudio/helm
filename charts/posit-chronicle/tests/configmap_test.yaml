@@ -30,30 +30,56 @@ tests:
           Listen = :443
           Certificate = \/etc\/ssl\/ssl.crt
           Key = \/etc\/ssl\/ssl.key
+  - it: should disable the agent
+    asserts:
+    - matchRegex:
+        path: data["posit-chronicle.gcfg"]
+        pattern: |
+          \[Agent\]
+          Enabled = false
+  - it: should keep the server ID on the data volume by default
+    asserts:
+    - matchRegex:
+        path: data["posit-chronicle.gcfg"]
+        pattern: |
+          \[State\]
+          StateDir = \/opt\/chronicle-data
+          RuntimeDir = \/run\/posit-chronicle
+  - it: should keep the server ID outside the data path when persistence is disabled
+    set:
+      persistence:
+        enabled: false
+    asserts:
+    - matchRegex:
+        path: data["posit-chronicle.gcfg"]
+        pattern: |
+          \[State\]
+          StateDir = \/var\/lib\/posit-chronicle
+          RuntimeDir = \/run\/posit-chronicle
   - it: should set a default logging configuration
     asserts:
     - matchRegex:
         path: data["posit-chronicle.gcfg"]
         pattern: |
           \[Logging\]
-          ServiceLog = STDOUT
-          ServiceLogLevel = INFO
-          ServiceLogFormat = TEXT
+          Output = STDOUT
+          Level = INFO
+          Format = JSON
   - it: should set values for a custom logging configuration
     set:
         config:
           Logging:
-            ServiceLog: STDERR
-            ServiceLogLevel: DEBUG
-            ServiceLogFormat: JSON
+            Output: STDERR
+            Level: DEBUG
+            Format: CONSOLE
     asserts:
     - matchRegex:
         path: data["posit-chronicle.gcfg"]
         pattern: |
           \[Logging\]
-          ServiceLog = STDERR
-          ServiceLogLevel = DEBUG
-          ServiceLogFormat = JSON
+          Output = STDERR
+          Level = DEBUG
+          Format = CONSOLE
   - it: should disable metrics by default
     asserts:
     - matchRegex:
@@ -162,6 +188,7 @@ tests:
           Prefix = .*
           Profile = .*
           Region = .*
+          Endpoint = .*
   - it: should add extra options to S3 when specified
     set:
       config:
@@ -171,6 +198,7 @@ tests:
           Prefix: test-prefix
           Profile: test-profile
           Region: test-region
+          Endpoint: http://minio:9000
     asserts:
     - matchRegex:
         path: data["posit-chronicle.gcfg"]
@@ -181,3 +209,4 @@ tests:
           Prefix = test-prefix
           Profile = test-profile
           Region = test-region
+          Endpoint = http:\/\/minio:9000

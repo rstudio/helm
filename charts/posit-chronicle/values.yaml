@@ -16,7 +16,7 @@ image:
   # -- The image registry
   registry: "ghcr.io"
   # -- The image repository
-  repository: "rstudio/chronicle"
+  repository: "posit-dev/chronicle"
   # -- The image tag, defaults to the chart app version
   tag: ""
   # -- The image digest
@@ -88,7 +88,8 @@ pod:
 
 # Configuration for application Persistent Volume Claims
 persistence:
-  # -- Enable persistence using Persistent Volume Claims
+  # -- Enable persistence using Persistent Volume Claims. The volume holds the server ID and, with
+  #    `config.LocalStorage.Enabled=true`, the data
   enabled: true
   # -- Persistent Volume Storage Class, defaults to the default Storage Class for the cluster
   storageClassName: ""
@@ -139,11 +140,11 @@ config:
     Port: 3030
   Logging:
     # -- Specifies the output for log messages, can be one of "STDOUT", "STDERR", or a file path
-    ServiceLog: "STDOUT"
-    # -- The log level for the service, can be one of "TRACE", "DEBUG", "INFO", "WARN", or "ERROR"
-    ServiceLogLevel: "INFO"
-    # -- The log format for the service, can be one of "TEXT" or "JSON"
-    ServiceLogFormat: "TEXT"
+    Output: "STDOUT"
+    # -- The log level, can be one of "DEBUG", "INFO", "WARN", or "ERROR"
+    Level: "INFO"
+    # -- The log format, can be one of "JSON" or "CONSOLE"
+    Format: "JSON"
   # Configuration for local data storage with Chronicle, for configuring persistence of this data see the persistence section
   LocalStorage:
     # -- Use `config.LocalStorage.Path` for data storage if true, use in conjunction with `persistence.enabled=true` for persistent data storage
@@ -162,3 +163,5 @@ config:
     Profile: ""
     # -- Region of the S3 bucket, default is to read from the `AWS_REGION` env var
     Region: ""
+    # -- An optional endpoint URL for an S3-compatible service
+    Endpoint: ""

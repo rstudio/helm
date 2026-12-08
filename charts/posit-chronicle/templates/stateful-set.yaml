@@ -77,7 +77,12 @@ spec:
         {{- if .Values.persistence.enabled }}
         - name: {{ include "posit-chronicle.fullname" . }}
           mountPath: {{ .Values.config.LocalStorage.Path }}
+        {{- else }}
+        - name: state
+          mountPath: {{ include "posit-chronicle.stateDir" . }}
         {{- end }}
+        - name: runtime
+          mountPath: {{ include "posit-chronicle.runtimeDir" . }}
         - name: config
           mountPath: /etc/posit-chronicle/posit-chronicle.gcfg
           subPath: posit-chronicle.gcfg
@@ -96,6 +101,12 @@ spec:
       {{- end }}
       terminationGracePeriodSeconds: {{ .Values.pod.terminationGracePeriodSeconds }}
       volumes:
+      {{- if not .Values.persistence.enabled }}
+      - name: state
+        emptyDir: {}
+      {{- end }}
+      - name: runtime
+        emptyDir: {}
       - name: config
         configMap:
           name: {{ include "posit-chronicle.fullname" . }}
