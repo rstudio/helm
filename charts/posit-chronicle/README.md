@@ -1,19 +1,8 @@
 # Posit Chronicle
 
-![Version: 0.5.0](https://img.shields.io/badge/Version-0.5.0-informational?style=flat-square) ![AppVersion: 2026.01.0](https://img.shields.io/badge/AppVersion-2026.01.0-informational?style=flat-square)
-
-::: {.callout-warning}
-## Deprecated
-
-The posit-chronicle Helm chart is deprecated and will be removed in a future release.
-
-You can now run Chronicle as part of the [Workbench](https://github.com/rstudio/helm/tree/main/charts/rstudio-workbench#chronicle)
-and [Connect](https://github.com/rstudio/helm/tree/main/charts/rstudio-connect#chronicle) charts.
-:::
+![Version: 0.6.0](https://img.shields.io/badge/Version-0.6.0-informational?style=flat-square) ![AppVersion: 1.10.0](https://img.shields.io/badge/AppVersion-1.10.0-informational?style=flat-square)
 
 #### _Official Helm chart for Posit Chronicle Server_
-
-> **Deprecated**: The posit-chronicle helm chart is deprecated and will be removed in a future release.
 
 [Posit Chronicle](https://docs.posit.co/chronicle/) helps data science managers and other stakeholders understand their
 organization's use of other Posit products, primarily Posit Connect and
@@ -51,11 +40,11 @@ To ensure a stable production deployment:
 
 ## Installing the chart
 
-To install the chart with the release name `my-release` at version 0.5.0:
+To install the chart with the release name `my-release` at version 0.6.0:
 
 ```{.bash}
 helm repo add rstudio https://helm.rstudio.com
-helm upgrade --install my-release rstudio/posit-chronicle --version=0.5.0
+helm upgrade --install my-release rstudio/posit-chronicle --version=0.6.0
 ```
 
 To explore other chart versions, look at:
@@ -66,21 +55,55 @@ helm search repo rstudio/posit-chronicle -l
 
 ## Usage
 
-This chart deploys the Chronicle server and is intended to be used in tandem
-with the Workbench and Connect charts. For the server to receive data,
-the Chronicle agent must be deployed as a sidecar container alongside
-Workbench or Connect server pods.
+On Kubernetes, run Chronicle as a Single Server deployment: one Chronicle server receives the data from every product
+and is the only component that writes to storage. This chart deploys that server. Workbench and Connect each include
+Chronicle, and in this setup the Chronicle in each product only collects, and sends what it collects to the server.
 
-Both [Workbench](https://docs.posit.co/helm/charts/rstudio-workbench/README.html#chronicle-agent)
-(`>=0.9.2`) and [Connect](https://docs.posit.co/helm/charts/rstudio-connect/README.html#chronicle-agent)
-(`>=0.7.26`) charts include out of the box support for Chronicle agent sidecars.
-The sidecar can be enabled by setting the `chronicleAgent.enabled` value to `true`
-in either product's chart.
+This keeps storage credentials and the work of aggregating the data out of the product pods, and leaves one writer to
+the storage.
 
-For additional information on deploying and configuring Chronicle agents,
-see the [Workbench](https://docs.posit.co/helm/charts/rstudio-workbench/README.html#chronicle-agent)
-or [Connect](https://docs.posit.co/helm/charts/rstudio-connect/README.html#chronicle-agent)
-chart documentation.
+Unless it is pointed at a server, the Chronicle in each product also stores the data it collects, and this chart is
+not needed. See the [Workbench](https://github.com/rstudio/helm/tree/main/charts/rstudio-workbench#chronicle) and
+[Connect](https://github.com/rstudio/helm/tree/main/charts/rstudio-connect#chronicle) charts for that setup.
+
+To point a product at the server, set the following in the product's `chronicle-local.gcfg`, where the address is the
+server's Service:
+
+```ini
+[Server]
+Enabled = false
+Address = http://<release-name>-posit-chronicle.<namespace>.svc.cluster.local
+```
+
+With the Connect chart, this goes in `chronicle.localConfig`:
+
+```yaml
+chronicle:
+  localConfig:
+    Server:
+      Enabled: false
+      Address: http://<release-name>-posit-chronicle.<namespace>.svc.cluster.local
+```
+
+With the Workbench chart, this goes in `config.server`:
+
+```yaml
+config:
+  server:
+    chronicle-local.gcfg:
+      Server:
+        Enabled: false
+        Address: http://<release-name>-posit-chronicle.<namespace>.svc.cluster.local
+```
+
+Keep the server on the newest Chronicle release. It accepts data from the older Chronicle versions that the products
+include, so the server can be upgraded on its own, ahead of the products.
+
+### Server ID
+
+The server names its partition of the data with an ID that it generates on first start. With `persistence.enabled=true`
+the ID is kept on the data volume, at `config.LocalStorage.Path`, so the server keeps it across restarts. Keep
+persistence enabled when storing data in S3 as well; the volume then holds only the ID and can be small.
 
 ## HTTPS Configuration
 
@@ -126,7 +149,7 @@ persistence:
 config:
   LocalStorage:
     Enabled: true
-    Location: "/opt/chronicle-data"
+    Path: "/opt/chronicle-data"
 ```
 
 The `persistence` section configures the persistent volume claim in the
@@ -179,6 +202,27 @@ config:
     Region: "us-east-2"
 ```
 
+#### Temporary disk space
+
+With S3 storage, Chronicle downloads the files it is about to merge to `/tmp`, which is the container's ephemeral
+storage. The most it needs at once is one day of hourly files for its largest dataset, when it aggregates that day.
+This grows with the amount of content and the number of users in the products, how often they are scraped, and how
+many product replicas send data.
+
+The chart sets no resource requests or limits. To reserve the space, or to cap it, set `ephemeral-storage` in
+`pod.resources`:
+
+```yaml
+pod:
+  resources:
+    requests:
+      ephemeral-storage: 1Gi
+    limits:
+      ephemeral-storage: 1Gi
+```
+
+Kubernetes evicts a pod that goes over its limit, so leave room above what the server uses.
+
 #### Using IAM roles for S3 access
 
 If Chronicle is running on EKS, [IAM Roles for Service
@@ -188,7 +232,7 @@ created](https://docs.aws.amazon.com/eks/latest/userguide/create-service-account
 the role can be attached as an annotation on Chronicle's Service Account:
 
 ```yaml
-serviceaccount:
+serviceAccount:
   create: true
   annotations:
     eks.amazonaws.com/role-arn:  arn:aws:iam::123456789000:role/iam-role-name-here
@@ -214,6 +258,7 @@ The credentials Chronicle uses for S3 storage must have the following permission
 - `s3:ListBucket`
 - `s3:PutObject`
 - `s3:DeleteObject`
+- `s3:AbortMultipartUpload`
 
 ## Additional Configuration
 
@@ -235,14 +280,15 @@ reference page](https://docs.posit.co/chronicle/appendix/library/advanced-server
 | config.HTTPS.Key | string | `""` | Path to a PEM encoded private key file corresponding to the specified certificate, required if `HTTPS.Enabled=true` |
 | config.LocalStorage.Enabled | bool | `true` | Use `config.LocalStorage.Path` for data storage if true, use in conjunction with `persistence.enabled=true` for persistent data storage |
 | config.LocalStorage.Path | string | `"/opt/chronicle-data"` | The path to use for local storage |
-| config.Logging.ServiceLog | string | `"STDOUT"` | Specifies the output for log messages, can be one of "STDOUT", "STDERR", or a file path |
-| config.Logging.ServiceLogFormat | string | `"TEXT"` | The log format for the service, can be one of "TEXT" or "JSON" |
-| config.Logging.ServiceLogLevel | string | `"INFO"` | The log level for the service, can be one of "TRACE", "DEBUG", "INFO", "WARN", or "ERROR" |
+| config.Logging.Format | string | `"JSON"` | The log format, can be one of "JSON" or "CONSOLE" |
+| config.Logging.Level | string | `"INFO"` | The log level, can be one of "DEBUG", "INFO", "WARN", or "ERROR" |
+| config.Logging.Output | string | `"STDOUT"` | Specifies the output for log messages, can be one of "STDOUT", "STDERR", or a file path |
 | config.Metrics.Enabled | bool | `false` | Exposes a metrics endpoint for Prometheus if true |
 | config.Profiling.Enabled | bool | `false` | Exposes a pprof profiling server if true |
 | config.Profiling.Port | int | `3030` | The port to use for the profiling server |
 | config.S3Storage.Bucket | string | `""` | The S3 bucket to use for storage, required if `S3Storage.Enabled=true` |
 | config.S3Storage.Enabled | bool | `false` | Use S3 for data storage if true |
+| config.S3Storage.Endpoint | string | `""` | An optional endpoint URL for an S3-compatible service |
 | config.S3Storage.Prefix | string | `""` | An optional prefix path to use when writing to the S3 bucket |
 | config.S3Storage.Profile | string | `""` | An IAM Profile to use for accessing the S3 bucket, default is to read from the `AWS_PROFILE` env var |
 | config.S3Storage.Region | string | `""` | Region of the S3 bucket, default is to read from the `AWS_REGION` env var |
@@ -251,7 +297,7 @@ reference page](https://docs.posit.co/chronicle/appendix/library/advanced-server
 | fullnameOverride | string | `""` | Override for the full name of the release |
 | image.pullPolicy | string | `"IfNotPresent"` | The image pull policy |
 | image.registry | string | `"ghcr.io"` | The image registry |
-| image.repository | string | `"rstudio/chronicle"` | The image repository |
+| image.repository | string | `"posit-dev/chronicle"` | The image repository |
 | image.securityContext | object | `{"allowPrivilegeEscalation":false,"runAsNonRoot":true}` | The container-level security context    ([reference](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.32/#securitycontext-v1-core)) |
 | image.sha | string | `""` | The image digest |
 | image.tag | string | `""` | The image tag, defaults to the chart app version |
@@ -259,7 +305,7 @@ reference page](https://docs.posit.co/chronicle/appendix/library/advanced-server
 | namespaceOverride | string | `""` | Override for the namespace of the chart deployment |
 | persistence.accessModes | list | `["ReadWriteMany"]` | Persistent Volume Access Modes |
 | persistence.annotations | object | `{}` | Additional annotations for the PVC |
-| persistence.enabled | bool | `true` | Enable persistence using Persistent Volume Claims |
+| persistence.enabled | bool | `true` | Enable persistence using Persistent Volume Claims. The volume holds the server ID and, with    `config.LocalStorage.Enabled=true`, the data |
 | persistence.finalizers | list | `["kubernetes.io/pvc-protection"]` | Finalizers for the PVC |
 | persistence.labels | object | `{}` | Additional labels for the PVC |
 | persistence.selectorLabels | object | `{}` | Selector to match an existing Persistent Volume for the data PVC |

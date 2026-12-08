@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.0
+- The chart is no longer deprecated. It deploys a Chronicle server for a Single Server deployment, where the Chronicle
+  bundled with Workbench and Connect sends its data to this server.
+- Bump Chronicle to version 1.10.0.
+- **BREAKING**: The default image is now `ghcr.io/posit-dev/chronicle`.
+- **BREAKING**: The generated configuration is for the current Chronicle and does not work with the `2026.01.0` image
+  or earlier.
+- **BREAKING**: `config.Logging.ServiceLog`, `ServiceLogLevel`, and `ServiceLogFormat` are now `config.Logging.Output`,
+  `Level`, and `Format`. `Format` is `JSON` (the default) or `CONSOLE`, and the `TRACE` level is no longer available.
+- The server's ID is kept on the data volume when `persistence.enabled=true`, and in an `emptyDir` otherwise.
+- Add `config.S3Storage.Endpoint` for S3-compatible services.
+
 ## 0.5.0
 - **DEPRECATED**: The posit-chronicle chart is deprecated and will be removed in a future release.
 

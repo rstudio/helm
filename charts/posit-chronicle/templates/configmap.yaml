@@ -22,10 +22,17 @@ data:
     Listen = :5252
     {{- end }}
 
+    [Agent]
+    Enabled = false
+
+    [State]
+    StateDir = {{ include "posit-chronicle.stateDir" . }}
+    RuntimeDir = {{ include "posit-chronicle.runtimeDir" . }}
+
     [Logging]
-    ServiceLog = {{ .Values.config.Logging.ServiceLog }}
-    ServiceLogLevel = {{ .Values.config.Logging.ServiceLogLevel }}
-    ServiceLogFormat = {{ .Values.config.Logging.ServiceLogFormat }}
+    Output = {{ .Values.config.Logging.Output }}
+    Level = {{ .Values.config.Logging.Level }}
+    Format = {{ .Values.config.Logging.Format }}
 
     [Metrics]
     Enabled = {{ .Values.config.Metrics.Enabled }}
@@ -54,6 +61,9 @@ data:
     {{- end }}
     {{- if .Values.config.S3Storage.Region }}
     Region = {{ .Values.config.S3Storage.Region }}
+    {{- end }}
+    {{- if .Values.config.S3Storage.Endpoint }}
+    Endpoint = {{ .Values.config.S3Storage.Endpoint }}
     {{- end }}
     {{- end }}
 ---

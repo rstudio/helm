@@ -1,12 +1,14 @@
-WARNING: The posit-chronicle Helm chart is DEPRECATED and will be removed in a future release.
-
 {{ include "posit-chronicle.fullname" . }} successfully deployed to namespace {{ .Release.Namespace }}
 
-Please visit https://docs.posit.co/chronicle/getting-started/installation/on-kubernetes.html#agent-sidecar for
-additional information on deploying Chronicle agents to monitor Posit products in your cluster.
-{{ if and (not .Values.config.LocalStorage.Enabled) .Values.persistence.enabled }}
-WARNING: Persistence is enabled, but Chronicle local storage is not configured. This may lead to data loss if the pod
-is restarted or rescheduled.
+Point the Chronicle bundled with Workbench and Connect at this server by setting, in each product's
+chronicle-local.gcfg:
+
+  [Server]
+  Enabled = false
+  Address = http{{ if .Values.config.HTTPS.Enabled }}s{{ end }}://{{ include "posit-chronicle.fullname" . }}.{{ include "posit-chronicle.namespace" . }}.svc.cluster.local{{ if ne (int .Values.service.port) (ternary 443 80 .Values.config.HTTPS.Enabled) }}:{{ .Values.service.port }}{{ end }}
+{{ if not .Values.persistence.enabled }}
+WARNING: Persistence is not enabled, so the server gets a new ID each time its pod is recreated. Data that a previous
+pod had not yet compacted into an hourly file stays under the old ID.
 {{- end }}
 {{ if and .Values.config.LocalStorage.Enabled (not .Values.persistence.enabled) }}
 WARNING: Local storage is enabled, but persistence is not enabled. This may lead to data loss if the pod is restarted or

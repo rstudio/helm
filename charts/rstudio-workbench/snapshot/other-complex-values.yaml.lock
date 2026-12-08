@@ -124,7 +124,7 @@ data:
     launcher-sessions-callback-address=http://127.0.0.1:8787
     launcher-sessions-enabled=1
     launcher-sessions-init-container-image-name=posit/workbench-session-init
-    launcher-sessions-init-container-image-tag=2026.09.0
+    launcher-sessions-init-container-image-tag=2026.11.1
     metrics-enabled=1
     metrics-port=8989
     server-health-check-enabled=1
@@ -150,12 +150,10 @@ data:
   
   
   launcher.kubernetes.profiles.conf: |
-  
     [*]
     allow-unknown-images=1
     container-images=posit/workbench-session:R4.5.2-python3.14.3-ubuntu-24.04
     default-container-image=posit/workbench-session:R4.5.2-python3.14.3-ubuntu-24.04
-  
   
   
   launcher-env: |
@@ -458,7 +456,7 @@ data:
               {{- end }}
               stdinOnce: true
               {{- if .Job.workingDirectory }}
-              workingDir: {{ toYaml .Job.workingDirectory }}
+              workingDir: {{ toYaml .Job.workingDirectory | indent 10 | trimPrefix (repeat 10 " ") }}
               {{- end }}
               {{- if or (ne (len .Job.args) 0) $isShell }}
               args:
@@ -802,12 +800,12 @@ data:
   
   notifications.conf: |
   r-versions: |
-    Label=test
-    Path=/opt/R/3.6.3
-  
-    Label=other
-    Path=/opt/R/4.0.2
-  
+    Label: test
+    Path: /opt/R/3.6.3
+    
+    Label: other
+    Path: /opt/R/4.0.2
+    
   repos.conf: |
     CRAN=https://packagemanager.posit.co/cran/__linux__/noble/latest
     RSPM=https://packagemanager.posit.co/cran/__linux__/noble/latest
@@ -886,7 +884,7 @@ metadata:
     helm.sh/chart: rstudio-workbench-VERSION
     app.kubernetes.io/name: rstudio-workbench
     app.kubernetes.io/instance: release-name
-    app.kubernetes.io/version: "2026.09.0"
+    app.kubernetes.io/version: "2026.11.1"
     app.kubernetes.io/managed-by: Helm
 spec:
   accessModes:
@@ -911,7 +909,7 @@ metadata:
     helm.sh/chart: rstudio-workbench-VERSION
     app.kubernetes.io/name: rstudio-workbench
     app.kubernetes.io/instance: release-name
-    app.kubernetes.io/version: "2026.09.0"
+    app.kubernetes.io/version: "2026.11.1"
     app.kubernetes.io/managed-by: Helm
 spec:
   accessModes:
@@ -976,6 +974,16 @@ rules:
       - "list"
       - "delete"
   - apiGroups:
+      - ""
+    resources:
+      - "configmaps"
+    verbs:
+      - "create"
+      - "get"
+      - "list"
+      - "patch"
+      - "delete"
+  - apiGroups:
       - "batch"
     resources:
       - "jobs"
@@ -1021,7 +1029,7 @@ metadata:
     helm.sh/chart: rstudio-workbench-VERSION
     app.kubernetes.io/name: rstudio-workbench
     app.kubernetes.io/instance: release-name
-    app.kubernetes.io/version: "2026.09.0"
+    app.kubernetes.io/version: "2026.11.1"
     app.kubernetes.io/managed-by: Helm
   annotations:
     key: value
@@ -1062,10 +1070,10 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config-general: 4271418405c1ff3cff80e7137048b5ae700f1c3decd79f6f30b2f0af1434b6ff
+        checksum/config-general: 5d430f3916f44b5419b0f537cacafae0705c96d9169c73823cb7f4238c80166b
         checksum/config-prestart: a2f535e18c880759298215f28ad76bb94f5a146ba5d082ddd81c05ebb62c12bb
         checksum/config-secret: ad52e25359a651886a989483098b1d6a177e1a5871803e5992bdd591dd82ebc4
-        checksum/config-session: 48310335f89476a8c073c0672cbb57125bf9b9ff53be27c6e3f336f8d3cee0ef
+        checksum/config-session: b2db10c69b059e1b10880d5926a5b6defedaaf3842dbdb09b8f75b1c2eadc758
         prometheus.io/scrape: "true"
         prometheus.io/path: "/metrics"
         prometheus.io/port: "8989"
