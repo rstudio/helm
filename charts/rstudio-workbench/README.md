@@ -1,6 +1,6 @@
 # Posit Workbench
 
-![Version: 0.23.0](https://img.shields.io/badge/Version-0.23.0-informational?style=flat-square) ![AppVersion: 2026.11.1](https://img.shields.io/badge/AppVersion-2026.11.1-informational?style=flat-square)
+![Version: 0.23.1](https://img.shields.io/badge/Version-0.23.1-informational?style=flat-square) ![AppVersion: 2026.11.1](https://img.shields.io/badge/AppVersion-2026.11.1-informational?style=flat-square)
 
 #### _Official Helm chart for Posit Workbench_
 
@@ -39,11 +39,11 @@ To ensure a stable production deployment:
 
 ## Installing the chart
 
-To install the chart with the release name `my-release` at version 0.23.0:
+To install the chart with the release name `my-release` at version 0.23.1:
 
 ```{.bash}
 helm repo add rstudio https://helm.rstudio.com
-helm upgrade --install my-release rstudio/rstudio-workbench --version=0.23.0
+helm upgrade --install my-release rstudio/rstudio-workbench --version=0.23.1
 ```
 
 To explore other chart versions, look at:
@@ -1010,9 +1010,10 @@ When combining `sealedSecret.enabled=true` with rootless mode (`pod.runAsRoot=fa
 | launcher.includeTemplateValues | bool | `true` | whether to include the templateValues rendering process |
 | launcher.kubernetesHealthCheck | object | `{"enabled":true,"extraCurlArgs":["-fsSL"]}` | configuration for the "Kubernetes Health Check" that the launcher entrypoint runs at startup |
 | launcher.namespace | string | `""` | allow customizing the namespace that sessions are launched into. Note RBAC and some config issues today |
-| launcher.templateValues | object | `{"job":{"annotations":{},"labels":{},"ttlSecondsAfterFinished":null},"pod":{"affinity":{},"annotations":{},"command":[],"containerSecurityContext":{},"defaultSecurityContext":{},"env":[],"ephemeralStorage":{"limit":"","request":""},"extraContainers":[],"hostAliases":[],"imagePullPolicy":"","imagePullSecrets":[],"initContainerImagePullPolicy":"","initContainers":[],"labels":{},"nodeSelector":{},"securityContext":{},"serviceAccountName":"","suppressStdinAnnotation":false,"tolerations":[],"volumeMounts":[],"volumes":[]},"service":{"annotations":{},"labels":{},"type":"ClusterIP"}}` | values that are passed along to the launcher job rendering process as a data object (in JSON). These values are then used within session templates. |
+| launcher.templateValues | object | `{"job":{"annotations":{},"labels":{},"ttlSecondsAfterFinished":null},"pod":{"affinity":{},"annotations":{},"command":[],"containerSecurityContext":{},"defaultSecurityContext":{},"env":[],"ephemeralStorage":{"limit":"","request":""},"extraContainers":[],"hostAliases":[],"imagePullPolicy":"","imagePullSecrets":[],"initContainerImagePullPolicy":"","initContainerResources":{},"initContainers":[],"labels":{},"nodeSelector":{},"securityContext":{},"serviceAccountName":"","suppressStdinAnnotation":false,"tolerations":[],"volumeMounts":[],"volumes":[]},"service":{"annotations":{},"labels":{},"type":"ClusterIP"}}` | values that are passed along to the launcher job rendering process as a data object (in JSON). These values are then used within session templates. |
 | launcher.templateValues.pod.command | list | `[]` | command for all pods. This is really not something we should expose and will be removed once we have a better option |
 | launcher.templateValues.pod.initContainerImagePullPolicy | string | `""` | imagePullPolicy for the init containers the launcher adds to session pods (e.g. session-init, positron-init). Images tagged `:daily` or `:latest` (such as the Positron preview init image) always use `Always`. Leave empty to use the Kubernetes default. |
+| launcher.templateValues.pod.initContainerResources | object | `{}` | resources (requests and limits) for the init containers the launcher adds to session pods (e.g. session-init, positron-init). Set this when the namespace enforces a ResourceQuota or admission policy that requires every container to declare requests/limits. Leave empty to set no resources on these init containers. |
 | launcher.templateValues.pod.suppressStdinAnnotation | bool | `false` | Set to true to suppress the `stdin` pod annotation on session pods. The annotation mirrors the full stdin payload (session environment variables) into Kubernetes pod metadata, making it visible in kubectl describe, audit logs, and monitoring tools. This can expose sensitive values such as TLS certificates. The annotation is purely informational and safe to disable. |
 | launcher.useTemplates | bool | `true` | whether to render and use templates in the job launching process |
 | launcherPem | object | `{"existingSecret":"","value":""}` | An inline launcher.pem key. If not provided, one will be auto-generated. See README for more details. |

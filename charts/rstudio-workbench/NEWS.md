@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.23.1
+
+- Added `launcher.templateValues.pod.initContainerResources`. The session job template (`files/job.tpl`) now sets
+  `resources` (requests and limits) on the init containers the launcher adds to session pods (e.g. `session-init`,
+  `positron-init`). This is needed in namespaces whose ResourceQuota or admission policy requires every container,
+  including init containers, to declare requests/limits. Leaving it empty (the default) keeps the previous behavior
+  of setting no resources on these init containers.
+
 ## 0.23.0
 
 - **BREAKING**: the chart now rejects two kinds of config that used to render. Both fail at render

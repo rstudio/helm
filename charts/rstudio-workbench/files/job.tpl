@@ -195,6 +195,10 @@ spec:
             - {{ nindent 14 (toYaml .) | trim -}}
             {{- end }}
           {{- end }}
+          {{- with $templateData.pod.initContainerResources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
         {{- end }}
         {{- end }}
         {{- with .Job.metadata.pod.initContainers }}
