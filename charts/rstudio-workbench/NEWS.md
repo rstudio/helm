@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.22.13
+
+- BREAKING: when Chronicle is enabled (`chronicle-enabled` in `rserver.conf`), the chart now runs it as an agent that sends to a separate Chronicle server and stores nothing in the Workbench pod. The server is deployed with the `posit-chronicle` chart, and the address defaults to `http://posit-chronicle.<namespace>.svc.cluster.local`; set `chronicle.remoteServer.address` for a server anywhere else. An install where the Chronicle in the Workbench pod stores the data has to set `chronicle.remoteServer.enabled: false` to keep doing so; without it, the data is sent to the server address and is lost if no server is there. Sending to a server needs Workbench 2026.11 or later.
+
 ## 0.22.12
 
 - Fix invalid YAML in the launcher `job.tpl` when a session's working directory is long and contains spaces. `toYaml` wraps long strings at spaces, and the `workingDir` continuation line was not indented, so Kubernetes rejected the Job before the session started. `workingDir` now uses the same `indent` / `trimPrefix` pattern as the other fields in the template. The rendered value is unchanged.

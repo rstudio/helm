@@ -92,7 +92,36 @@ Alternatively, database passwords may be set during `helm install` with the foll
 
 Starting with Connect 2026.06, Chronicle is built into Connect and can be enabled by setting `config.Chronicle.Enabled: true`.
 Chronicle also requires Connect's Prometheus metrics endpoint, which this chart enables by default (`prometheus.enabled: true`).
-At least one storage backend -- local or S3 -- must also be configured, or Chronicle will fail to start.
+
+### Sending to a Chronicle server
+
+By default, an enabled Chronicle runs as an agent: it collects Connect's data and sends it to a separate Chronicle
+server, which stores it. Deploy that server with the [posit-chronicle](https://github.com/rstudio/helm/tree/main/charts/posit-chronicle) chart. One server takes the data from every
+product, so the product pods need no access to the storage.
+
+```yaml
+config:
+  Chronicle:
+    Enabled: true
+```
+
+The chart sends to `http://posit-chronicle.<namespace>.svc.cluster.local`. That is the server's Service when the
+`posit-chronicle` chart is installed as a release named `posit-chronicle` in the same namespace as Connect. For a
+server with another name or in another namespace, set its address:
+
+```yaml
+chronicle:
+  remoteServer:
+    address: http://my-release-posit-chronicle.other-namespace.svc.cluster.local
+```
+
+This needs Connect 2026.11 or later, and a pod running as root, which is Connect's default (see
+[Chronicle settings not exposed by Connect](#chronicle-settings-not-exposed-by-connect)). Connect does not start with
+Chronicle enabled and no storage backend, so the chart sets `LocalStorageEnabled` when neither backend is configured;
+a Chronicle that sends to a server stores nothing there.
+
+To have the Chronicle in the Connect pod store the data itself, set `chronicle.remoteServer.enabled: false` and
+configure a storage backend, as the next two sections describe.
 
 ### Chronicle local storage
 
@@ -127,6 +156,10 @@ config:
     Enabled: true
     LocalStorageEnabled: true
     LocalStorageLocation: /var/lib/posit-chronicle/data
+
+chronicle:
+  remoteServer:
+    enabled: false
 ```
 
 If persistence isn't needed (for example, local testing), `LocalStorageEnabled: true` alone is enough --
@@ -148,6 +181,10 @@ config:
     S3StorageEnabled: true
     S3Bucket: my-chronicle-bucket
     S3Region: us-east-1
+
+chronicle:
+  remoteServer:
+    enabled: false
 ```
 
 `S3Bucket` and `S3Region` are both required when `S3StorageEnabled` is set. Chronicle uses the standard AWS
@@ -190,7 +227,7 @@ chronicle:
 Chronicle reads AWS credentials from the environment first, so grant the pod bucket access
 however the cluster normally does it
 
-Setting this adds an init container that prepares Chronicle's configuration directory: Chronicle
+Setting this, or sending to a Chronicle server, adds an init container that prepares Chronicle's configuration directory: Chronicle
 creates its socket there as the `posit-chronicle` user, so the directory has to be a writable
 volume rather than a read-only mount. It requires a pod running as root, which is Connect's
 default.

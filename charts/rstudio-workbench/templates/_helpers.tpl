@@ -716,3 +716,11 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- define "rstudio-workbench.xdg-config-dirs" -}}
 {{  trimSuffix ":" ( join ":" (list .Values.xdgConfigDirs (join ":" .Values.xdgConfigDirsExtra) ) ) }}
 {{- end -}}
+
+{{- /*
+  Whether Chronicle is enabled and sends to a separate Chronicle server. Renders "true" or nothing.
+*/ -}}
+{{- define "rstudio-workbench.chronicle.remoteServer" -}}
+  {{- $enabled := dig "rserver.conf" "chronicle-enabled" "" .Values.config.server | toString | lower }}
+  {{- if and (has $enabled (list "true" "1" "yes" "on")) .Values.chronicle.remoteServer.enabled }}true{{- end }}
+{{- end -}}

@@ -1,6 +1,6 @@
 # Posit Workbench
 
-![Version: 0.22.12](https://img.shields.io/badge/Version-0.22.12-informational?style=flat-square) ![AppVersion: 2026.11.1](https://img.shields.io/badge/AppVersion-2026.11.1-informational?style=flat-square)
+![Version: 0.22.13](https://img.shields.io/badge/Version-0.22.13-informational?style=flat-square) ![AppVersion: 2026.11.1](https://img.shields.io/badge/AppVersion-2026.11.1-informational?style=flat-square)
 
 #### _Official Helm chart for Posit Workbench_
 
@@ -39,11 +39,11 @@ To ensure a stable production deployment:
 
 ## Installing the chart
 
-To install the chart with the release name `my-release` at version 0.22.12:
+To install the chart with the release name `my-release` at version 0.22.13:
 
 ```{.bash}
 helm repo add rstudio https://helm.rstudio.com
-helm upgrade --install my-release rstudio/rstudio-workbench --version=0.22.12
+helm upgrade --install my-release rstudio/rstudio-workbench --version=0.22.13
 ```
 
 To explore other chart versions, look at:
@@ -534,9 +534,36 @@ config:
       metrics-enabled: 1
 ```
 
+### Sending to a Chronicle server
+
+By default, an enabled Chronicle runs as an agent: it collects Workbench's data and sends it to a separate Chronicle
+server, which stores it. Deploy that server with the [posit-chronicle](https://github.com/rstudio/helm/tree/main/charts/posit-chronicle) chart. One server takes the data from every
+product, so the product pods need no access to the storage.
+
+The chart sends to `http://posit-chronicle.<namespace>.svc.cluster.local`. That is the server's Service when the
+`posit-chronicle` chart is installed as a release named `posit-chronicle` in the same namespace as Workbench. For a
+server with another name or in another namespace, set its address:
+
+```yaml
+chronicle:
+  remoteServer:
+    address: http://my-release-posit-chronicle.other-namespace.svc.cluster.local
+```
+
+This needs Workbench 2026.11 or later.
+
+To have the Chronicle in the Workbench pod store the data itself, set `chronicle.remoteServer.enabled: false`, and
+see the next section for where the data goes:
+
+```yaml
+chronicle:
+  remoteServer:
+    enabled: false
+```
+
 ### Chronicle storage
 
-By default, Chronicle writes its data under Workbench's shared-storage path
+With `chronicle.remoteServer.enabled: false`, Chronicle writes its data under Workbench's shared-storage path
 (`<server-shared-storage-path>/chronicle`, which defaults to `/var/lib/rstudio-server/shared-storage/chronicle`).
 To persist that data across pod restarts, back it with a PersistentVolumeClaim using `sharedStorage`, which this
 chart mounts at `/var/lib/rstudio-server` by default:
@@ -598,6 +625,8 @@ config:
       metrics-enabled: 1
 
 chronicle:
+  remoteServer:
+    enabled: false
   localConfig:
     LocalStorage:
       Enabled: false
@@ -740,6 +769,8 @@ When combining `sealedSecret.enabled=true` with rootless mode (`pod.runAsRoot=fa
 | affinity | object | `{}` | A map used verbatim as the pod's "affinity" definition |
 | args | list | the image's built-in arguments | args is the pod container's run arguments. When unset, the container's default arguments are used. |
 | chronicle.localConfig | object | `{}` | Overrides for the bundled Chronicle, rendered as a `chronicle-local.gcfg` and applied    after the configuration Workbench generates. Keys are Chronicle's own `.gcfg` sections and    properties    ([reference](https://docs.posit.co/chronicle/appendix/library/advanced-configuration.html)).    Use it for anything Workbench does not expose as an `rserver.conf` key, such as S3 storage. |
+| chronicle.remoteServer.address | string | `""` | Address of the Chronicle server. Defaults to `http://posit-chronicle.<namespace>.svc.cluster.local`, the    Service of a `posit-chronicle` release named `posit-chronicle` in this release's namespace |
+| chronicle.remoteServer.enabled | bool | `true` | When Chronicle is enabled (`chronicle-enabled` in `rserver.conf`), run it as an agent that sends what it    collects to a separate Chronicle server, deployed with the `posit-chronicle` chart, and stores nothing in    this pod. Set to `false` to have the Chronicle in this pod store the data itself |
 | chronicleAgent.agentEnvironment | string | `""` | An environment tag to apply to all metrics reported by this agent    ([reference](https://docs.posit.co/chronicle/appendix/library/advanced-agent.html#environment)) |
 | chronicleAgent.autoDiscovery | bool | `true` | If true, the chart will attempt to lookup the Chronicle Server address and version in the cluster |
 | chronicleAgent.enabled | DEPRECATED | `false` | Creates a Chronicle agent sidecar container in the pod if true |

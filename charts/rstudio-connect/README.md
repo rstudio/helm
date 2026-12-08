@@ -1,6 +1,6 @@
 # Posit Connect
 
-![Version: 0.21.6](https://img.shields.io/badge/Version-0.21.6-informational?style=flat-square) ![AppVersion: 2026.11.1](https://img.shields.io/badge/AppVersion-2026.11.1-informational?style=flat-square)
+![Version: 0.21.7](https://img.shields.io/badge/Version-0.21.7-informational?style=flat-square) ![AppVersion: 2026.11.1](https://img.shields.io/badge/AppVersion-2026.11.1-informational?style=flat-square)
 
 #### _Official Helm chart for Posit Connect_
 
@@ -45,11 +45,11 @@ To ensure reproducibility in your environment and insulate yourself from future 
 
 ## Installing the chart
 
-To install the chart with the release name `my-release` at version 0.21.6:
+To install the chart with the release name `my-release` at version 0.21.7:
 
 ```{.bash}
 helm repo add rstudio https://helm.rstudio.com
-helm upgrade --install my-release rstudio/rstudio-connect --version=0.21.6
+helm upgrade --install my-release rstudio/rstudio-connect --version=0.21.7
 ```
 
 To explore other chart versions, look at:
@@ -167,7 +167,36 @@ Alternatively, database passwords may be set during `helm install` with the foll
 
 Starting with Connect 2026.06, Chronicle is built into Connect and can be enabled by setting `config.Chronicle.Enabled: true`.
 Chronicle also requires Connect's Prometheus metrics endpoint, which this chart enables by default (`prometheus.enabled: true`).
-At least one storage backend -- local or S3 -- must also be configured, or Chronicle will fail to start.
+
+### Sending to a Chronicle server
+
+By default, an enabled Chronicle runs as an agent: it collects Connect's data and sends it to a separate Chronicle
+server, which stores it. Deploy that server with the [posit-chronicle](https://github.com/rstudio/helm/tree/main/charts/posit-chronicle) chart. One server takes the data from every
+product, so the product pods need no access to the storage.
+
+```yaml
+config:
+  Chronicle:
+    Enabled: true
+```
+
+The chart sends to `http://posit-chronicle.<namespace>.svc.cluster.local`. That is the server's Service when the
+`posit-chronicle` chart is installed as a release named `posit-chronicle` in the same namespace as Connect. For a
+server with another name or in another namespace, set its address:
+
+```yaml
+chronicle:
+  remoteServer:
+    address: http://my-release-posit-chronicle.other-namespace.svc.cluster.local
+```
+
+This needs Connect 2026.11 or later, and a pod running as root, which is Connect's default (see
+[Chronicle settings not exposed by Connect](#chronicle-settings-not-exposed-by-connect)). Connect does not start with
+Chronicle enabled and no storage backend, so the chart sets `LocalStorageEnabled` when neither backend is configured;
+a Chronicle that sends to a server stores nothing there.
+
+To have the Chronicle in the Connect pod store the data itself, set `chronicle.remoteServer.enabled: false` and
+configure a storage backend, as the next two sections describe.
 
 ### Chronicle local storage
 
@@ -202,6 +231,10 @@ config:
     Enabled: true
     LocalStorageEnabled: true
     LocalStorageLocation: /var/lib/posit-chronicle/data
+
+chronicle:
+  remoteServer:
+    enabled: false
 ```
 
 If persistence isn't needed (for example, local testing), `LocalStorageEnabled: true` alone is enough --
@@ -223,6 +256,10 @@ config:
     S3StorageEnabled: true
     S3Bucket: my-chronicle-bucket
     S3Region: us-east-1
+
+chronicle:
+  remoteServer:
+    enabled: false
 ```
 
 `S3Bucket` and `S3Region` are both required when `S3StorageEnabled` is set. Chronicle uses the standard AWS
@@ -265,7 +302,7 @@ chronicle:
 Chronicle reads AWS credentials from the environment first, so grant the pod bucket access
 however the cluster normally does it
 
-Setting this adds an init container that prepares Chronicle's configuration directory: Chronicle
+Setting this, or sending to a Chronicle server, adds an init container that prepares Chronicle's configuration directory: Chronicle
 creates its socket there as the `posit-chronicle` user, so the directory has to be a writable
 volume rather than a read-only mount. It requires a pod running as root, which is Connect's
 default.
@@ -426,6 +463,8 @@ The Helm `config` values are converted into the `rstudio-connect.gcfg` service c
 | backends.kubernetes.enabled | bool | `true` | Whether to enable off-host execution for running content-jobs in remote Kubernetes pods. |
 | backends.kubernetes.namespace | string | `""` | The namespace to launch connect-content jobs into. Uses the Release namespace by default |
 | chronicle.localConfig | object | `{}` | Overrides for Chronicle, rendered as a `chronicle-local.gcfg` and applied after    the configuration Connect generates. Keys are Chronicle's own `.gcfg` sections and    properties    ([reference](https://docs.posit.co/chronicle/appendix/library/advanced-configuration.html)).    Use it for anything `config.Chronicle` does not expose. |
+| chronicle.remoteServer.address | string | `""` | Address of the Chronicle server. Defaults to `http://posit-chronicle.<namespace>.svc.cluster.local`, the    Service of a `posit-chronicle` release named `posit-chronicle` in this release's namespace |
+| chronicle.remoteServer.enabled | bool | `true` | When Chronicle is enabled (`config.Chronicle.Enabled`), run it as an agent that sends what it collects to a    separate Chronicle server, deployed with the `posit-chronicle` chart, and stores nothing in this pod. Set    to `false` to have the Chronicle in this pod store the data itself |
 | chronicleAgent.agentEnvironment | string | `""` | An environment tag to apply to all metrics reported by this agent    ([reference](https://docs.posit.co/chronicle/appendix/library/advanced-agent.html#environment)) |
 | chronicleAgent.autoDiscovery | bool | `true` | If true, the chart will attempt to lookup the Chronicle Server address and version in the cluster |
 | chronicleAgent.connectApiKey | object | `{"value":"","valueFrom":{}}` | An Administrator permissions API key generated in Connect for the Chronicle agent to use, API keys can only be    created after Connect has been deployed so this value may need to be filled in later if performing an initial    deployment ([reference](https://docs.posit.co/connect/user/api-keys/#api-keys-creating)) |

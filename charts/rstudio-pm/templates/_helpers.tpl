@@ -51,6 +51,21 @@ app.kubernetes.io/name: {{ include "rstudio-pm.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 
+{{- /*
+  The contents of chronicle-local.gcfg, as YAML: chronicle.localConfig, over the settings that send to a separate
+  Chronicle server when Chronicle is enabled and chronicle.remoteServer.enabled is set. Renders "{}" when there is
+  nothing to write.
+*/ -}}
+{{- define "rstudio-pm.chronicle.localConfig" -}}
+  {{- $localConfig := deepCopy (.Values.chronicle.localConfig | default dict) }}
+  {{- $enabled := dig "Chronicle" "Enabled" false .Values.config | toString | lower }}
+  {{- if and (has $enabled (list "true" "1" "yes" "on")) .Values.chronicle.remoteServer.enabled }}
+    {{- $address := .Values.chronicle.remoteServer.address | default (printf "http://posit-chronicle.%s.svc.cluster.local" .Release.Namespace) }}
+    {{- $localConfig = mergeOverwrite (dict "Server" (dict "Enabled" false "Address" $address)) $localConfig }}
+  {{- end }}
+  {{- toYaml $localConfig }}
+{{- end -}}
+
 {{- define "rstudio-pm.config" -}}
 {{/* generate the configuration, setting remote licensing if applicable */}}
 {{- $overrideDict := .Values.config | deepCopy }}

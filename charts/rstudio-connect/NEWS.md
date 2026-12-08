@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.21.7
+
+- BREAKING: when Chronicle is enabled (`config.Chronicle.Enabled`), the chart now runs it as an agent that sends to a separate Chronicle server and stores nothing in the Connect pod. The server is deployed with the `posit-chronicle` chart, and the address defaults to `http://posit-chronicle.<namespace>.svc.cluster.local`; set `chronicle.remoteServer.address` for a server anywhere else. An install where the Chronicle in the Connect pod stores the data has to set `chronicle.remoteServer.enabled: false` to keep doing so; without it, the data is sent to the server address and is lost if no server is there. Sending to a server needs Connect 2026.11 or later. It also needs the pod to run as root, which is the default, and the chart sets `Chronicle.LocalStorageEnabled` when no storage backend is configured, because Connect does not start without one.
+
 ## 0.21.6
 
 - Bump Connect version to 2026.11.1

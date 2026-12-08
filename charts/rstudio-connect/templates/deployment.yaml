@@ -88,12 +88,13 @@ spec:
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- if or .Values.initContainers .Values.chronicleAgent.enabled .Values.chronicle.localConfig }}
+      {{- $chronicleLocalConfig := include "rstudio-connect.chronicle.localConfig" . | fromYaml }}
+      {{- if or .Values.initContainers .Values.chronicleAgent.enabled $chronicleLocalConfig }}
       initContainers:
       {{- with .Values.initContainers }}
       {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- if .Values.chronicle.localConfig }}
+      {{- if $chronicleLocalConfig }}
       {{- /* This init container chowns to posit-chronicle, so it needs the pod to run as root.
              Fail at template time rather than let it fail at Init:Error: pod.securityContext
              is what the init container actually inherits (it has no securityContext of its
@@ -102,7 +103,7 @@ spec:
       {{- $podRunAsNonRoot := dig "runAsNonRoot" false .Values.pod.securityContext }}
       {{- $podRunAsUser := dig "runAsUser" nil .Values.pod.securityContext }}
       {{- if or $podRunAsNonRoot (and $podRunAsUser (ne (int $podRunAsUser) 0)) }}
-      {{- fail "chronicle.localConfig requires the Connect pod to run as root: the chronicle-config init container chowns /etc/rstudio-connect/chronicle for posit-chronicle. Remove pod.securityContext.runAsNonRoot / a non-zero pod.securityContext.runAsUser, or unset chronicle.localConfig." }}
+      {{- fail "Writing chronicle-local.gcfg requires the Connect pod to run as root: the chronicle-config init container chowns /etc/rstudio-connect/chronicle for posit-chronicle. Remove pod.securityContext.runAsNonRoot / a non-zero pod.securityContext.runAsUser, or unset chronicle.localConfig and set chronicle.remoteServer.enabled=false, which has the Chronicle in this pod store the data itself." }}
       {{- end }}
       {{- /* Seeds chronicle-local.gcfg into an emptyDir that the main container mounts as
              Chronicle's config dir. A subPath mount there does not work: Connect writes its
@@ -232,7 +233,7 @@ spec:
           - name: rstudio-connect-config
             mountPath: "/etc/rstudio-connect/rstudio-connect.gcfg"
             subPath: "rstudio-connect.gcfg"
-          {{- if .Values.chronicle.localConfig }}
+          {{- if $chronicleLocalConfig }}
           - name: chronicle-config
             mountPath: "/etc/rstudio-connect/chronicle"
           {{- end }}
@@ -325,7 +326,7 @@ spec:
       - name: rstudio-connect-config
         configMap:
           name: {{ include "rstudio-connect.fullname" . }}-config
-      {{- if .Values.chronicle.localConfig }}
+      {{- if $chronicleLocalConfig }}
       {{- /* Chronicle's config dir, writable so Chronicle can create its socket there. */}}
       - name: chronicle-config
         emptyDir: {}
