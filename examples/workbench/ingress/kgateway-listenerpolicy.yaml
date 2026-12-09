@@ -4,8 +4,10 @@
 # One policy on the Gateway covers every product attached to it.
 # Install in the Gateway namespace (here: gateway-system).
 # Edit the Gateway name and namespace to match your Gateway.
+# ListenerPolicy needs kgateway v2.2.0 or later. It replaces HTTPListenerPolicy,
+# which kgateway v2.5 removed.
 apiVersion: gateway.kgateway.dev/v1alpha1
-kind: HTTPListenerPolicy
+kind: ListenerPolicy
 metadata:
   name: posit-shared-ws
   namespace: gateway-system
@@ -14,8 +16,8 @@ spec:
     - group: gateway.networking.k8s.io
       kind: Gateway
       name: posit-shared
-  upgradeConfig:
-    enabledUpgrades:
-      - websocket
-  # Optional: do not drop idle interactive sessions.
-  streamIdleTimeout: "0s"
+  default:
+    httpSettings:
+      upgradeConfig:
+        enabledUpgrades:
+          - websocket
