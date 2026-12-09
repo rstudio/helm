@@ -3,6 +3,8 @@
 # so the backend shows as unhealthy. This policy checks /health-check on port 8787.
 # Apply it in the release namespace. The chart does not create it.
 # Edit the names and namespaces below to match your release.
+# The port is the container port (8787, the chart's service.targetPort), not service.port.
+# If you change service.targetPort, change the port here.
 apiVersion: networking.gke.io/v1
 kind: HealthCheckPolicy
 metadata:
