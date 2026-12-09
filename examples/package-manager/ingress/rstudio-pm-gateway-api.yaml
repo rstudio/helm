@@ -4,16 +4,12 @@
 # kgateway policies example page so that large package uploads and
 # downloads are not cut off. It assumes the release name posit-pm in the namespace
 # rstudio-pm. Edit it if yours differ.
-# List both listeners as parent refs so the route serves HTTP and HTTPS.
-# The sectionName values must match the listener names on your Gateway.
+# Attach the route to the HTTPS listener only, so the product is not served over plain HTTP.
+# The sectionName value must match the HTTPS listener name on your Gateway.
+# The Gateway owner adds a redirect from the HTTP listener (see the Gateway API example page).
 gatewayApi:
   enabled: true
   parentRefs:
-    - group: gateway.networking.k8s.io
-      kind: Gateway
-      name: posit-shared  # TODO: Fill in the name of your shared Gateway.
-      namespace: gateway-system  # TODO: Fill in the namespace of your shared Gateway.
-      sectionName: http
     - group: gateway.networking.k8s.io
       kind: Gateway
       name: posit-shared  # TODO: Fill in the name of your shared Gateway.

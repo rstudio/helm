@@ -3,16 +3,12 @@
 # With KGateway, apply the policies on the "kgateway policies for Posit products" example page so that WebSockets,
 # long sessions, and session affinity work. Those policies assume the release name
 # posit-workbench in the namespace rstudio-workbench. Edit them if yours differ.
-# List both listeners as parent refs so the route serves HTTP and HTTPS.
-# The sectionName values must match the listener names on your Gateway.
+# Attach the route to the HTTPS listener only, so the product is not served over plain HTTP.
+# The sectionName value must match the HTTPS listener name on your Gateway.
+# The Gateway owner adds a redirect from the HTTP listener (see the Gateway API example page).
 gatewayApi:
   enabled: true
   parentRefs:
-    - group: gateway.networking.k8s.io
-      kind: Gateway
-      name: posit-shared  # TODO: Fill in the name of your shared Gateway.
-      namespace: gateway-system  # TODO: Fill in the namespace of your shared Gateway.
-      sectionName: http
     - group: gateway.networking.k8s.io
       kind: Gateway
       name: posit-shared  # TODO: Fill in the name of your shared Gateway.
