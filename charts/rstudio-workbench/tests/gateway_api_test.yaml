@@ -20,6 +20,31 @@ tests:
     asserts:
       - hasDocuments:
           count: 0
+  - it: should not create HTTPRoute when disabled even if hosts and paths are set
+    template: httproute.yaml
+    set:
+      gatewayApi:
+        enabled: false
+        parentRefs:
+          - name: gw
+            kind: Gateway
+            group: gateway.networking.k8s.io
+        hosts:
+          - host: example.com
+            paths:
+              - /
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: should not create HTTPRoute or fail when enabled with no hosts and no parentRefs
+    template: httproute.yaml
+    set:
+      gatewayApi:
+        enabled: true
+        hosts: []
+    asserts:
+      - hasDocuments:
+          count: 0
   - it: should create HTTPRoute when enabled with hosts and parentRefs
     template: httproute.yaml
     set:
