@@ -20,11 +20,6 @@ project:
     - docs/private-registries.qmd
     - "*.qmd"
 
-format:
-  html:
-    css:
-      - styles/values-table.css
-
 filters:
   - include-code-files
 
