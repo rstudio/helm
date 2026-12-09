@@ -2,7 +2,11 @@
 # Envoy defaults (15s request timeout, 5m stream idle timeout) cut off long sessions
 # and large transfers.
 # Each policy targets the HTTPRoute that the chart creates. Apply it in the release namespace.
-# Route name: <release fullname>-gw-<host index>. Find it with: kubectl get httproute -n <namespace>
+# Route name: <release fullname>-gw-<index>. Find it with: kubectl get httproute -n <namespace>
+# The chart creates one HTTPRoute for each gatewayApi.hosts entry that has paths, and numbers
+# them from 0 in order. An entry without paths does not use an index. If you list more than
+# one host, create one policy for each route. The chart adds a hash to names longer than
+# 63 characters, so copy the name from kubectl.
 # Edit the names and namespaces below to match your releases.
 # buffer.disable turns off request buffering that a policy applied higher up (for example
 # a Gateway-level buffer policy) sets for these routes. If you have no such policy,

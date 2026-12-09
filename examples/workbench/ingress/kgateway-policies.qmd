@@ -20,7 +20,7 @@ kgateway rejects WebSocket upgrades with a 403 by default. Workbench and Connect
 
 ## Timeouts and request buffering
 
-Envoy defaults cut off long sessions and large transfers. Apply one `TrafficPolicy` to the `HTTPRoute` of each product. If you buffer request bodies at the Gateway level, `buffer.disable` turns that buffering off for these routes. Without a Gateway-level buffer policy, it changes nothing.
+Envoy defaults cut off long sessions and large transfers. Apply one `TrafficPolicy` to the `HTTPRoute` of each product. The chart creates one `HTTPRoute` for each `gatewayApi.hosts` entry that has paths, so if you list more than one host, apply a policy to each route. Copy the route names from `kubectl get httproute`. If you buffer request bodies at the Gateway level, `buffer.disable` turns that buffering off for these routes. Without a Gateway-level buffer policy, it changes nothing.
 
 ```{.yaml include="kgateway-trafficpolicy.yaml"}
 ```
