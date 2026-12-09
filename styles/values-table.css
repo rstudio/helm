@@ -1,0 +1,21 @@
+/* helm-docs "Values" table in each chart README (Key | Type | Default | Description).
+   Long keys and JSON defaults have no spaces, so the table grew wider than the
+   page and ran under the table of contents. Fix the column widths and let long
+   strings wrap inside their cells. */
+section#values table {
+  table-layout: fixed;
+  width: 100%;
+}
+
+section#values th:nth-child(1) { width: 28%; }
+section#values th:nth-child(2) { width: 9%; }
+section#values th:nth-child(3) { width: 23%; }
+section#values th:nth-child(4) { width: 40%; }
+
+section#values td {
+  overflow-wrap: anywhere;
+}
+
+section#values td code {
+  white-space: pre-wrap;
+}
