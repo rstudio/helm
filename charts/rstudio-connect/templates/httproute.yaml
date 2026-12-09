@@ -1,4 +1,6 @@
-{{- if and .Values.gatewayApi.enabled .Values.gatewayApi.hosts -}}
+{{- /* gatewayApi is missing from the values on a --reuse-values upgrade from an older chart. */ -}}
+{{- $gw := .Values.gatewayApi | default dict -}}
+{{- if and $gw.enabled $gw.hosts -}}
 {{- if not .Values.gatewayApi.parentRefs -}}
 {{- fail "gatewayApi.parentRefs is required when gatewayApi.enabled is true and gatewayApi.hosts is set" -}}
 {{- end -}}

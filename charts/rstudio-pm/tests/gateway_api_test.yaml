@@ -45,6 +45,13 @@ tests:
     asserts:
       - hasDocuments:
           count: 0
+  - it: should not create HTTPRoute or fail when gatewayApi is missing from the values
+    template: httproute.yaml
+    set:
+      gatewayApi: null
+    asserts:
+      - hasDocuments:
+          count: 0
   - it: should create HTTPRoute when enabled with hosts and parentRefs
     template: httproute.yaml
     set:
