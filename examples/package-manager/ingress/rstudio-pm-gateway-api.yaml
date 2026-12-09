@@ -1,5 +1,6 @@
 # Merge this fragment into the values for your Posit Package Manager release.
-# Requires an existing Gateway. Any Gateway API implementation works, for example KGateway.
+# Requires an existing Gateway. The route works with any Gateway API implementation.
+# The controller settings that the product needs are documented for kgateway and GKE only.
 # With KGateway, apply the TrafficPolicy named posit-pm-traffic from
 # kgateway policies example page so that large package uploads and
 # downloads are not cut off. It assumes the release name posit-pm in the namespace

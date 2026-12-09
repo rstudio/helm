@@ -7,7 +7,7 @@ category: "Ingress"
 This example deploys Posit Workbench with a Kubernetes [Gateway API](https://gateway-api.sigs.k8s.io/) `HTTPRoute` instead of an `Ingress`.
 The chart creates one `HTTPRoute` for each entry in `gatewayApi.hosts`. It does not create the `Gateway`, so you must have a `Gateway` and set `gatewayApi.parentRefs` to attach the route to it.
 
-Any Gateway API implementation works. Termination of TLS is set on the `Gateway` listener, not on the `HTTPRoute`.
+The `HTTPRoute` that the chart creates works with any Gateway API implementation. Other settings that Posit Workbench needs depend on the controller: WebSocket upgrades, timeouts, sticky sessions, and health checks. This page documents kgateway and the GKE Gateway only. If you run more than one replica (`replicas` greater than 1), you must set up sticky sessions on your controller, because Workbench keeps session state on the serving pod. Termination of TLS is set on the `Gateway` listener, not on the `HTTPRoute`.
 The example attaches the route to the `https` listener only, so the product is not served over plain HTTP. The owner of the `Gateway` must add a redirect for the `http` listener. Create an `HTTPRoute` on that listener with a `RequestRedirect` filter and `scheme: https`.
 If the `Gateway` is in another namespace, each listener must allow routes from the release namespace. Set `allowedRoutes.namespaces` on the listener to `from: All` or `from: Selector`. The default is `Same`.
 
@@ -16,4 +16,11 @@ If you use [kgateway](https://kgateway.dev), also apply the three kgateway polic
 {{< include ../_prereqs.qmd >}}
 
 ```{.yaml include="rstudio-workbench-gateway-api.yaml" filename="values.yaml"}
+```
+
+## GKE health check
+
+The GKE load balancer checks `/` by default. Workbench answers `/` with a 302 redirect, so the backend shows as unhealthy. Apply a `HealthCheckPolicy` that checks `/health-check` on port 8787. The chart does not create this policy.
+
+```{.yaml include="gke-healthcheckpolicy.yaml"}
 ```
