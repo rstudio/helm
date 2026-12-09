@@ -1,9 +1,12 @@
-# Per-route timeouts and request buffering for each product.
-# Envoy defaults (15s request timeout, 5m stream idle timeout, request body buffer cap)
-# cut off long sessions and return 413 on large Connect bundles or Package Manager packages.
+# Per-route timeouts for each product.
+# Envoy defaults (15s request timeout, 5m stream idle timeout) cut off long sessions
+# and large transfers.
 # Each policy targets the HTTPRoute that the chart creates. Apply it in the release namespace.
 # Route name: <release fullname>-gw-<host index>. Find it with: kubectl get httproute -n <namespace>
 # Edit the names and namespaces below to match your releases.
+# buffer.disable turns off request buffering that a policy applied higher up (for example
+# a Gateway-level buffer policy) sets for these routes. If you have no such policy,
+# it changes nothing. Remove it if you do not buffer at the Gateway level.
 ---
 apiVersion: gateway.kgateway.dev/v1alpha1
 kind: TrafficPolicy
@@ -19,7 +22,7 @@ spec:
     request: "0s"      # disable the per-request timeout, or set a finite bound such as "3600s"
     streamIdle: "0s"
   buffer:
-    disable: {}        # stream large bodies instead of buffering (or set buffer.maxRequestSize)
+    disable: {}        # turn off buffering set higher up (or set buffer.maxRequestSize)
 ---
 apiVersion: gateway.kgateway.dev/v1alpha1
 kind: TrafficPolicy

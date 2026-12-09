@@ -20,7 +20,7 @@ kgateway rejects WebSocket upgrades with a 403 by default. Workbench and Connect
 
 ## Timeouts and request buffering
 
-Envoy defaults cut off long sessions and return a 413 on large Connect bundles or Package Manager packages. Apply one `TrafficPolicy` to the `HTTPRoute` of each product.
+Envoy defaults cut off long sessions and large transfers. Apply one `TrafficPolicy` to the `HTTPRoute` of each product. If you buffer request bodies at the Gateway level, `buffer.disable` turns that buffering off for these routes. Without a Gateway-level buffer policy, it changes nothing.
 
 ```{.yaml include="kgateway-trafficpolicy.yaml"}
 ```
