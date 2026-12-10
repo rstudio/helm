@@ -24,6 +24,53 @@ entries:
         - url: https://artifacthub.io/packages/helm/rstudio/rstudio-workbench
     apiVersion: v2
     appVersion: 1.10.0
+    created: "2026-12-10T19:15:06.351435441Z"
+    description: Official Helm chart for Posit Chronicle Server
+    digest: 0e0b3aed66f4b6baaa90f67a5e825234cac3fd3b55e65343b419c56cae3eb2de
+    home: https://www.posit.co
+    icon: https://posit.co/wp-content/themes/Posit/dist/images/favicon/apple-touch-icon-180x180.png
+    keywords:
+    - rstudio
+    - posit
+    - chronicle
+    - metrics
+    - monitoring
+    - observability
+    - analytics
+    - data science
+    maintainers:
+    - email: docker@posit.co
+      name: sol-eng
+      url: https://github.com/sol-eng
+    name: posit-chronicle
+    sources:
+    - https://github.com/rstudio/helm
+    urls:
+    - https://github.com/rstudio/helm/releases/download/posit-chronicle-0.7.0/posit-chronicle-0.7.0.tgz
+    version: 0.7.0
+  - annotations:
+      artifacthub.io/images: |
+        - name: chronicle
+          image: ghcr.io/posit-dev/chronicle:1.10.0
+          platforms:
+            - linux/amd64
+      artifacthub.io/license: MIT
+      artifacthub.io/links: |
+        - name: Chronicle Documentation
+          url: https://docs.posit.co/chronicle
+        - name: Posit Helm Documentation
+          url: https://docs.posit.co/helm
+        - name: Docker Images
+          url: https://github.com/rstudio/rstudio-docker-products
+        - name: Posit Community
+          url: https://forum.posit.co/c/posit-professional-hosted/5
+        - name: About Posit Team
+          url: https://posit.co/products/enterprise/team/
+      artifacthub.io/recommendations: |
+        - url: https://artifacthub.io/packages/helm/rstudio/rstudio-connect
+        - url: https://artifacthub.io/packages/helm/rstudio/rstudio-workbench
+    apiVersion: v2
+    appVersion: 1.10.0
     created: "2026-12-04T18:54:36.494210455Z"
     description: Official Helm chart for Posit Chronicle Server
     digest: 8f6fa0965123df44e945b440a9ea9304e7aa1162e725151cd2a86eb6ffc9e7d9
@@ -24060,4 +24107,4 @@ entries:
     urls:
     - https://github.com/rstudio/helm/releases/download/rstudio-workbench-0.4.0-rc09/rstudio-workbench-0.4.0-rc09.tgz
     version: 0.4.0-rc09
-generated: "2026-12-08T17:20:43.23735577Z"
+generated: "2026-12-10T19:15:06.35214731Z"
