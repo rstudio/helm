@@ -200,6 +200,11 @@
         }
       }
     },
+    "serverId": {
+      "description": "The server's ID, a UUID. Empty to have the server generate one",
+      "type": "string",
+      "pattern": "^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
     "persistence": {
       "description": "Persistence configuration",
       "type": "object",
