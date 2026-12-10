@@ -1,0 +1,57 @@
+suite: Chronicle install notes
+templates:
+  - NOTES.txt
+set:
+  sharedStorage:
+    create: true
+tests:
+  - it: should warn about data loss when Chronicle is enabled without OpenTelemetry
+    set:
+      config:
+        Chronicle:
+          Enabled: true
+    asserts:
+      - matchRegexRaw:
+          pattern: "WARNING: Chronicle is enabled, but OpenTelemetry is not. Chronicle is losing data."
+      - matchRegexRaw:
+          pattern: "config.OpenTelemetry.Enabled: true"
+
+  - it: should warn when OpenTelemetry is explicitly disabled
+    set:
+      config:
+        Chronicle:
+          Enabled: true
+        OpenTelemetry:
+          Enabled: false
+    asserts:
+      - matchRegexRaw:
+          pattern: "Chronicle is losing data"
+
+  - it: should warn whether or not Chronicle sends to a remote server
+    set:
+      config:
+        Chronicle:
+          Enabled: true
+          LocalStorageEnabled: true
+      chronicle:
+        remoteServer:
+          enabled: false
+    asserts:
+      - matchRegexRaw:
+          pattern: "Chronicle is losing data"
+
+  - it: should not warn when Chronicle and OpenTelemetry are both enabled
+    set:
+      config:
+        Chronicle:
+          Enabled: true
+        OpenTelemetry:
+          Enabled: true
+    asserts:
+      - notMatchRegexRaw:
+          pattern: "Chronicle is losing data"
+
+  - it: should not warn when Chronicle is not enabled
+    asserts:
+      - notMatchRegexRaw:
+          pattern: "Chronicle is losing data"

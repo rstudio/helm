@@ -777,6 +777,12 @@ product, so the product pods need no access to the storage.
 Workbench requires `metrics-enabled: 1` to start Chronicle. To include login and session events, enable OpenTelemetry
 log export and point it at the agent in the same pod. Log export requires the Monitoring license feature.
 
+::: {.callout-warning}
+Without OpenTelemetry log export, Chronicle loses data: Workbench's events are missing from what it stores, and events
+from that period cannot be added later. The chart leaves log export off by default, and warns in its install notes
+when Chronicle is enabled without it.
+:::
+
 ```yaml
 config:
   server:

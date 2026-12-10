@@ -34,6 +34,18 @@ Please consider removing this configuration value.
 
 {{- /* chart deprecations and misconfiguration warnings */ -}}
 
+{{- /* Chronicle gets Connect's events from its OpenTelemetry logs, and what was not collected cannot be added later. */ -}}
+{{- $truthy := list "true" "1" "yes" "on" }}
+{{- $chronicleEnabled := dig "Chronicle" "Enabled" false .Values.config | toString | lower }}
+{{- $otelEnabled := dig "OpenTelemetry" "Enabled" false .Values.config | toString | lower }}
+{{- if and (has $chronicleEnabled $truthy) (not (has $otelEnabled $truthy)) }}
+
+WARNING: Chronicle is enabled, but OpenTelemetry is not. Chronicle is losing data.
+  - Chronicle gets Connect's events, such as content visits and publishes, from its OpenTelemetry logs. Without them
+    these events are missing from Chronicle's data, and events from this period cannot be added later.
+  - Set `config.OpenTelemetry.Enabled: true` to collect them.
+{{- end }}
+
 {{- if and .Values.launcher.enabled .Values.backends.kubernetes.enabled }}
   {{- fail "\n\n`launcher.enabled` and `backends.kubernetes.enabled` cannot both be true"}}
 {{- end }}

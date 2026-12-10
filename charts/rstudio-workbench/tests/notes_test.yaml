@@ -152,3 +152,46 @@ tests:
       - failedTemplate:
           errorPattern: "`profiles` has `job-json-overrides` defined"
 
+  - it: should warn about data loss when Chronicle is enabled without OpenTelemetry logs
+    set:
+      config:
+        server:
+          rserver.conf:
+            chronicle-enabled: 1
+            metrics-enabled: 1
+    asserts:
+      - matchRegexRaw:
+          pattern: "WARNING: Chronicle is enabled, but OpenTelemetry log export is not. Chronicle is losing data."
+      - matchRegexRaw:
+          pattern: "otel-logs-endpoint: http://127.0.0.1:5959/v1/logs"
+
+  - it: should warn when OpenTelemetry is enabled without log export
+    set:
+      config:
+        server:
+          rserver.conf:
+            chronicle-enabled: 1
+            metrics-enabled: 1
+            otel-enabled: 1
+    asserts:
+      - matchRegexRaw:
+          pattern: "Chronicle is losing data"
+
+  - it: should not warn when Chronicle is enabled with OpenTelemetry log export
+    set:
+      config:
+        server:
+          rserver.conf:
+            chronicle-enabled: 1
+            metrics-enabled: 1
+            otel-enabled: 1
+            otel-logs-enabled: 1
+            otel-logs-endpoint: http://127.0.0.1:5959/v1/logs
+    asserts:
+      - notMatchRegexRaw:
+          pattern: "Chronicle is losing data"
+
+  - it: should not warn about Chronicle when it is not enabled
+    asserts:
+      - notMatchRegexRaw:
+          pattern: "Chronicle is losing data"
