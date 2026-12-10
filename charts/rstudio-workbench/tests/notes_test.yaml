@@ -161,7 +161,7 @@ tests:
             metrics-enabled: 1
     asserts:
       - matchRegexRaw:
-          pattern: "WARNING: Chronicle is enabled, but OpenTelemetry log export is not. Chronicle is losing data."
+          pattern: "WARNING: Chronicle is enabled, but OpenTelemetry log export is not. Chronicle is not collecting certain data."
       - matchRegexRaw:
           pattern: "otel-logs-endpoint: http://127.0.0.1:5959/v1/logs"
 
@@ -175,7 +175,7 @@ tests:
             otel-enabled: 1
     asserts:
       - matchRegexRaw:
-          pattern: "Chronicle is losing data"
+          pattern: "Chronicle is not collecting certain data"
 
   - it: should not warn when Chronicle is enabled with OpenTelemetry log export
     set:
@@ -189,9 +189,9 @@ tests:
             otel-logs-endpoint: http://127.0.0.1:5959/v1/logs
     asserts:
       - notMatchRegexRaw:
-          pattern: "Chronicle is losing data"
+          pattern: "Chronicle is not collecting certain data"
 
   - it: should not warn about Chronicle when it is not enabled
     asserts:
       - notMatchRegexRaw:
-          pattern: "Chronicle is losing data"
+          pattern: "Chronicle is not collecting certain data"

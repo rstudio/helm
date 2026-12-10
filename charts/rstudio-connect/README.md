@@ -180,9 +180,9 @@ shown, or keep your existing Chronicle S3 configuration. Enable OpenTelemetry to
 and publishes.
 
 ::: {.callout-warning}
-Without OpenTelemetry, Chronicle loses data: Connect's events are missing from what it stores, and events from that
-period cannot be added later. The chart leaves OpenTelemetry off by default, and warns in its install notes when
-Chronicle is enabled without it.
+Without OpenTelemetry, Chronicle is not collecting certain data: Connect's events are missing from what it stores, and what
+is not collected is lost. The chart leaves OpenTelemetry off by default, and warns in its install notes when Chronicle
+is enabled without it.
 :::
 
 ```yaml

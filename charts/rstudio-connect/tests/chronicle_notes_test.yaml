@@ -12,7 +12,7 @@ tests:
           Enabled: true
     asserts:
       - matchRegexRaw:
-          pattern: "WARNING: Chronicle is enabled, but OpenTelemetry is not. Chronicle is losing data."
+          pattern: "WARNING: Chronicle is enabled, but OpenTelemetry is not. Chronicle is not collecting certain data."
       - matchRegexRaw:
           pattern: "config.OpenTelemetry.Enabled: true"
 
@@ -25,7 +25,7 @@ tests:
           Enabled: false
     asserts:
       - matchRegexRaw:
-          pattern: "Chronicle is losing data"
+          pattern: "Chronicle is not collecting certain data"
 
   - it: should warn whether or not Chronicle sends to a remote server
     set:
@@ -38,7 +38,7 @@ tests:
           enabled: false
     asserts:
       - matchRegexRaw:
-          pattern: "Chronicle is losing data"
+          pattern: "Chronicle is not collecting certain data"
 
   - it: should not warn when Chronicle and OpenTelemetry are both enabled
     set:
@@ -49,9 +49,9 @@ tests:
           Enabled: true
     asserts:
       - notMatchRegexRaw:
-          pattern: "Chronicle is losing data"
+          pattern: "Chronicle is not collecting certain data"
 
   - it: should not warn when Chronicle is not enabled
     asserts:
       - notMatchRegexRaw:
-          pattern: "Chronicle is losing data"
+          pattern: "Chronicle is not collecting certain data"
