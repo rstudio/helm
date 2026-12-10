@@ -1,6 +1,6 @@
 # Posit Chronicle
 
-![Version: 0.6.0](https://img.shields.io/badge/Version-0.6.0-informational?style=flat-square) ![AppVersion: 1.10.0](https://img.shields.io/badge/AppVersion-1.10.0-informational?style=flat-square)
+![Version: 0.7.0](https://img.shields.io/badge/Version-0.7.0-informational?style=flat-square) ![AppVersion: 1.10.0](https://img.shields.io/badge/AppVersion-1.10.0-informational?style=flat-square)
 
 #### _Official Helm chart for Posit Chronicle Server_
 
@@ -40,11 +40,11 @@ To ensure a stable production deployment:
 
 ## Installing the chart
 
-To install the chart with the release name `my-release` at version 0.6.0:
+To install the chart with the release name `my-release` at version 0.7.0:
 
 ```{.bash}
 helm repo add rstudio https://helm.rstudio.com
-helm upgrade --install my-release rstudio/posit-chronicle --version=0.6.0
+helm upgrade --install my-release rstudio/posit-chronicle --version=0.7.0
 ```
 
 To explore other chart versions, look at:
@@ -101,9 +101,55 @@ include, so the server can be upgraded on its own, ahead of the products.
 
 ### Server ID
 
-The server names its partition of the data with an ID that it generates on first start. With `persistence.enabled=true`
-the ID is kept on the data volume, at `config.LocalStorage.Path`, so the server keeps it across restarts. Keep
-persistence enabled when storing data in S3 as well; the volume then holds only the ID and can be small.
+The server names its partition of the data with an ID, a UUID. The ID must stay the same for the life of the server.
+If it changes, data that the server wrote under the previous ID and had not yet compacted, at least the current hour,
+never appears in the daily or curated data.
+
+How to keep the ID depends on where the server stores its data.
+
+#### Local storage
+
+Keep `persistence.enabled=true`, which is the default. The server generates an ID on first start and keeps it on the
+data volume, at `config.LocalStorage.Path`.
+
+#### S3 storage
+
+Set `serverId`, and turn off the persistent volume, which the server then has no use for:
+
+```yaml
+serverId: "<uuid>"
+
+persistence:
+  enabled: false
+
+config:
+  LocalStorage:
+    Enabled: false
+  S3Storage:
+    Enabled: true
+    Bucket: "posit-chronicle"
+    Region: "us-east-2"
+```
+
+To choose the value:
+
+- For a new server, generate a UUID once, for example with `uuidgen`.
+- For a server that has already stored data, use its current ID. Read it from the running pod before you change
+  anything:
+
+  ```bash
+  kubectl exec <release-name>-posit-chronicle-0 -- cat /opt/chronicle-data/server-id
+  ```
+
+The chart keeps the ID in its ConfigMap and mounts it read-only, so the server never generates one.
+
+Never change `serverId` once the server has stored data, and never give the same ID to another Chronicle server that
+writes to the same bucket and prefix. For this reason `serverId` cannot be set when `replicas` is greater than 1.
+
+::: {.callout-important}
+With `persistence.enabled=false` and no `serverId`, the ID is kept in an `emptyDir`, and the server gets a new ID
+each time its pod is recreated.
+:::
 
 ## HTTPS Configuration
 
@@ -305,7 +351,7 @@ reference page](https://docs.posit.co/chronicle/appendix/library/advanced-server
 | namespaceOverride | string | `""` | Override for the namespace of the chart deployment |
 | persistence.accessModes | list | `["ReadWriteMany"]` | Persistent Volume Access Modes |
 | persistence.annotations | object | `{}` | Additional annotations for the PVC |
-| persistence.enabled | bool | `true` | Enable persistence using Persistent Volume Claims. The volume holds the server ID and, with    `config.LocalStorage.Enabled=true`, the data |
+| persistence.enabled | bool | `true` | Enable persistence using Persistent Volume Claims. The volume holds the data when    `config.LocalStorage.Enabled=true`, and the server ID when `serverId` is empty |
 | persistence.finalizers | list | `["kubernetes.io/pvc-protection"]` | Finalizers for the PVC |
 | persistence.labels | object | `{}` | Additional labels for the PVC |
 | persistence.selectorLabels | object | `{}` | Selector to match an existing Persistent Volume for the data PVC |
@@ -323,6 +369,7 @@ reference page](https://docs.posit.co/chronicle/appendix/library/advanced-server
 | pod.terminationGracePeriodSeconds | int | `30` | The termination grace period seconds allowed for the pod before shutdown |
 | pod.tolerations | list | `[]` | An array used verbatim as the pod "tolerations" definition |
 | replicas | int | `1` | The number of replica pods to maintain |
+| serverId | string | `""` | The server's ID, a UUID that names this server's partition of the data. When set, the chart mounts it    read-only, so the server keeps the same ID without a volume. Leave empty to have the server generate an ID on    first start. Never change it once the server has stored data. See [Server ID](#server-id) |
 | service.annotations | object | `{}` | Annotations to add to the service |
 | service.labels | object | `{}` | Labels to add to the service |
 | service.port | int | `80` | The port to use for the REST API service |

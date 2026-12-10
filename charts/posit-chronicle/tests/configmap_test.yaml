@@ -56,6 +56,23 @@ tests:
           \[State\]
           StateDir = \/var\/lib\/posit-chronicle
           RuntimeDir = \/run\/posit-chronicle
+  - it: should not hold a server ID by default
+    asserts:
+    - notExists:
+        path: data["server-id"]
+  - it: should hold the server ID and read it from its own directory when one is given
+    set:
+      serverId: 0d4b7a52-6c1e-4f0a-9b3e-2f8c5a1d7e64
+    asserts:
+    - equal:
+        path: data["server-id"]
+        value: 0d4b7a52-6c1e-4f0a-9b3e-2f8c5a1d7e64
+    - matchRegex:
+        path: data["posit-chronicle.gcfg"]
+        pattern: |
+          \[State\]
+          StateDir = \/var\/lib\/posit-chronicle
+          RuntimeDir = \/run\/posit-chronicle
   - it: should set a default logging configuration
     asserts:
     - matchRegex:
