@@ -336,11 +336,9 @@ tests:
         content:
           name: state
           emptyDir: {}
-  - it: should mount a secret for the server ID if persistence is disabled and a secret name is given
+  - it: should mount the server ID read-only when one is given
     set:
-      persistence:
-        enabled: false
-        serverIdSecretName: chronicle-server-id
+      serverId: 0d4b7a52-6c1e-4f0a-9b3e-2f8c5a1d7e64
     asserts:
     - contains:
         path: spec.template.spec.containers[0].volumeMounts
@@ -352,13 +350,38 @@ tests:
         path: spec.template.spec.volumes
         content:
           name: state
-          secret:
-            secretName: chronicle-server-id
+          configMap:
+            name: test-release-posit-chronicle
+            items:
+              - key: server-id
+                path: server-id
+    - contains:
+        path: spec.template.spec.containers[0].volumeMounts
+        content:
+          name: test-release-posit-chronicle
+          mountPath: /opt/chronicle-data
+  - it: should mount the given server ID in place of the emptyDir when persistence is disabled
+    set:
+      serverId: 0d4b7a52-6c1e-4f0a-9b3e-2f8c5a1d7e64
+      persistence:
+        enabled: false
+    asserts:
+    - contains:
+        path: spec.template.spec.volumes
+        content:
+          name: state
+          configMap:
+            name: test-release-posit-chronicle
+            items:
+              - key: server-id
+                path: server-id
     - notContains:
         path: spec.template.spec.volumes
         content:
           name: state
           emptyDir: {}
+    - notExists:
+        path: spec.volumeClaimTemplates
   - it: should mount an emptyDir for the management socket
     asserts:
     - contains:

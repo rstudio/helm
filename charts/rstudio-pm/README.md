@@ -196,6 +196,43 @@ awsSecretAccessKey: your-secret-access-key
 Bear in mind that static, long-lived credentials are the least secure option and
 should be avoided if at all possible.
 
+## Labels
+
+Some clusters require labels on workloads, for example to track cost or ownership.
+Each kind of resource gets its labels from its own value:
+
+| Resource | Labels value |
+|---|---|
+| Package Manager Deployment | `deployment.labels` |
+| Package Manager server pods | `pod.labels` |
+
+To use the same labels in several places, write them once with a YAML anchor (`&`), then reuse them with an alias (`*`).
+For example:
+
+```yaml
+deployment:
+  labels: &labels
+    costcenter: "1234"
+    team: data
+pod:
+  labels: *labels
+```
+
+gives:
+
+```text
+Resource                    costcenter   team
+--------------------------  ----------   ----
+Package Manager Deployment  1234         data
+Package Manager server pods 1234         data
+```
+
+- Quote every value, for example `costcenter: "1234"`. If a number, `true` or `false`, or a word like `yes` is not quoted, Kubernetes rejects the Deployment with an error like `json: cannot unmarshal number into Go struct field ObjectMeta.metadata.labels of type string`.
+- On the command line, use `--set-string` instead of `--set`. In Argo CD, set `forceString: true` on the Helm parameter.
+- For an empty value, use `""`, not a key with nothing after it. Depending on the Helm version, an empty key is either removed or rendered as `null`.
+- Changing `deployment.labels` does not restart pods. Changing `pod.labels` restarts the server pods.
+- The upgrade Job that runs when `enableMigration` is `true` and `sharedStorage.create` or `sharedStorage.mount` is `true` gets only the chart's own labels.
+
 ## General principles
 
 - In most places, we opt to pass Helm values over configmaps. We translate these into the valid `.gcfg` file format
@@ -281,6 +318,7 @@ bundled with the Package Manager you are deploying.
 | chronicle.remoteServer.enabled | bool | `true` | When Chronicle is enabled (`config.Chronicle.Enabled`), run it as an agent that sends what it collects to a    separate Chronicle server, deployed with the `posit-chronicle` chart, and stores nothing in this pod. Set    to `false` to have the Chronicle in this pod store the data itself |
 | command | bool | `false` | command is the pod's run command. By default, it uses the container's default |
 | config | object | `{"HTTP":{"Listen":":4242"},"Metrics":{"Enabled":true}}` | config is a nested map of maps that generates the rstudio-pm.gcfg file |
+| deployment.labels | object | `{}` | Additional labels to add to the rstudio-pm deployment. Quote numbers, for example `costcenter: "1234"` |
 | enableMigration | bool | `false` | Enable migrations for shared storage (if necessary) using Helm hooks. |
 | enableSandboxing | bool | `true` | Enable sandboxing of Git builds, which requires elevated security privileges for the Package Manager container. |
 | extraContainers | list | `[]` | sidecar container list |

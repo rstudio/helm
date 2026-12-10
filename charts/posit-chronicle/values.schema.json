@@ -200,6 +200,11 @@
         }
       }
     },
+    "serverId": {
+      "description": "The server's ID, a UUID. Empty to have the server generate one",
+      "type": "string",
+      "pattern": "^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
     "persistence": {
       "description": "Persistence configuration",
       "type": "object",
@@ -250,10 +255,6 @@
           "items": {
             "type": "string"
           }
-        },
-        "serverIdSecretName": {
-          "description": "Name of a Secret with a server-id key to use as the server's ID when enabled=false",
-          "type": "string"
         }
       }
     },

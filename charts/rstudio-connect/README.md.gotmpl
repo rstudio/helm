@@ -99,9 +99,17 @@ By default, an enabled Chronicle runs as an agent: it collects Connect's data an
 server, which stores it. Deploy that server with the [posit-chronicle](https://github.com/rstudio/helm/tree/main/charts/posit-chronicle) chart. One server takes the data from every
 product, so the product pods need no access to the storage.
 
+With Chronicle enabled, Connect requires a Prometheus endpoint and a local or S3 storage backend at startup, even
+when the agent only forwards data. Keep the chart default `prometheus.enabled: true`. Use the pod's local storage as
+shown, or keep your existing Chronicle S3 configuration. Enable OpenTelemetry to include events such as content visits
+and publishes.
+
 ```yaml
 config:
   Chronicle:
+    Enabled: true
+    LocalStorageEnabled: true
+  OpenTelemetry:
     Enabled: true
 ```
 
@@ -117,8 +125,8 @@ chronicle:
 
 This needs Connect 2026.11 or later, and a pod running as root, which is Connect's default (see
 [Chronicle settings not exposed by Connect](#chronicle-settings-not-exposed-by-connect)). Connect does not start with
-Chronicle enabled and no storage backend, so the chart sets `LocalStorageEnabled` when neither backend is configured;
-a Chronicle that sends to a server stores nothing there.
+Chronicle enabled and no storage backend, so the chart sets `LocalStorageEnabled` itself when neither
+`LocalStorageEnabled` nor `S3StorageEnabled` is given; a Chronicle that sends to a server stores nothing there.
 
 To have the Chronicle in the Connect pod store the data itself, set `chronicle.remoteServer.enabled: false` and
 configure a storage backend, as the next two sections describe.
@@ -353,6 +361,8 @@ as `CONNECT_OPENTELEMETRY_COLLECTORADVERTISEHOST` via the Kubernetes Downward AP
 job pods to reach Connect's embedded OTel collector directly (pod-to-pod).
 
 To override the advertise host, set `CONNECT_OPENTELEMETRY_COLLECTORADVERTISEHOST` explicitly in `pod.env`.
+
+{{ template "rstudio.labels" . }}
 
 ## General principles
 

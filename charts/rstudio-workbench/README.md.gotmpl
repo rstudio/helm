@@ -183,6 +183,8 @@ Changing `components.positron.version` updates the init container spec on the
 Workbench pod and triggers a pod rollout. This is not a zero-downtime,
 session-only operation.
 
+{{ template "rstudio.labels" . }}
+
 ## General principles
 
 - In most places, we opt to pass Helm values directly into ConfigMaps. We automatically translate these into the
@@ -653,6 +655,20 @@ config:
 By default, an enabled Chronicle runs as an agent: it collects Workbench's data and sends it to a separate Chronicle
 server, which stores it. Deploy that server with the [posit-chronicle](https://github.com/rstudio/helm/tree/main/charts/posit-chronicle) chart. One server takes the data from every
 product, so the product pods need no access to the storage.
+
+Workbench requires `metrics-enabled: 1` to start Chronicle. To include login and session events, enable OpenTelemetry
+log export and point it at the agent in the same pod. Log export requires the Monitoring license feature.
+
+```yaml
+config:
+  server:
+    rserver.conf:
+      chronicle-enabled: 1
+      metrics-enabled: 1
+      otel-enabled: 1
+      otel-logs-enabled: 1
+      otel-logs-endpoint: http://127.0.0.1:5959/v1/logs
+```
 
 The chart sends to `http://posit-chronicle.<namespace>.svc.cluster.local`. That is the server's Service when the
 `posit-chronicle` chart is installed as a release named `posit-chronicle` in the same namespace as Workbench. For a

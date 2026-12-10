@@ -1,0 +1,386 @@
+suite: Gateway API Helpers
+templates:
+  - templates/test-gateway.yaml
+values:
+  - _base_values.yaml
+
+# Document order in templates/test-gateway.yaml:
+#   0 apiVersion, 1 path types, 2 path (string), 3 path (object),
+#   4 path (object without pathType), 5 route name, 6 backend
+
+tests:
+  # ========================================
+  # API Version Tests
+  # ========================================
+  - it: should return gateway.networking.k8s.io/v1 for the Gateway API version
+    set:
+      testGateway:
+        pathTypes: []
+        path: /
+        pathType: Prefix
+        fullName: rel
+        index: 0
+        serviceName: svc
+        servicePort: 80
+    asserts:
+      - equal:
+          path: data.apiVersion
+          value: gateway.networking.k8s.io/v1
+        documentIndex: 0
+
+  - it: should render nothing when testGateway is null
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  # ========================================
+  # Ingress pathType to Gateway pathType Mapping
+  # ========================================
+  - it: should map Prefix and Exact to Gateway API path match types
+    set:
+      testGateway:
+        pathTypes:
+          - Prefix
+          - Exact
+        path: /
+        pathType: Prefix
+        fullName: rel
+        index: 0
+        serviceName: svc
+        servicePort: 80
+    asserts:
+      - equal:
+          path: data["type-0"]
+          value: PathPrefix
+        documentIndex: 1
+      - equal:
+          path: data["type-1"]
+          value: Exact
+        documentIndex: 1
+
+  - it: should pass through Gateway API path match types
+    set:
+      testGateway:
+        pathTypes:
+          - PathPrefix
+          - RegularExpression
+        path: /
+        pathType: Prefix
+        fullName: rel
+        index: 0
+        serviceName: svc
+        servicePort: 80
+    asserts:
+      - equal:
+          path: data["type-0"]
+          value: PathPrefix
+        documentIndex: 1
+      - equal:
+          path: data["type-1"]
+          value: RegularExpression
+        documentIndex: 1
+
+  - it: should default an empty pathType to PathPrefix
+    set:
+      testGateway:
+        pathTypes:
+          - ""
+        path: /
+        pathType: Prefix
+        fullName: rel
+        index: 0
+        serviceName: svc
+        servicePort: 80
+    asserts:
+      - equal:
+          path: data["type-0"]
+          value: PathPrefix
+        documentIndex: 1
+
+  - it: should fail for ImplementationSpecific because Gateway API has no equivalent
+    set:
+      testGateway:
+        pathTypes:
+          - ImplementationSpecific
+        path: /
+        pathType: Prefix
+        fullName: rel
+        index: 0
+        serviceName: svc
+        servicePort: 80
+    asserts:
+      - failedTemplate:
+          errorPattern: 'path type "ImplementationSpecific" is not supported'
+
+  - it: should fail for an unknown pathType instead of matching a different path
+    set:
+      testGateway:
+        pathTypes:
+          - Exac
+        path: /
+        pathType: Prefix
+        fullName: rel
+        index: 0
+        serviceName: svc
+        servicePort: 80
+    asserts:
+      - failedTemplate:
+          errorPattern: 'unknown gatewayApi path type "Exac"'
+
+  - it: should fail for ImplementationSpecific in a path object
+    set:
+      testGateway:
+        pathTypes: []
+        path: /custom
+        pathType: ImplementationSpecific
+        fullName: rel
+        index: 0
+        serviceName: svc
+        servicePort: 80
+    asserts:
+      - failedTemplate:
+          errorPattern: 'path type "ImplementationSpecific" is not supported'
+
+  # ========================================
+  # Path Match Body Tests
+  # ========================================
+  - it: should render a path match from a string path as PathPrefix
+    set:
+      testGateway:
+        pathTypes: []
+        path: /api
+        pathType: Prefix
+        fullName: rel
+        index: 0
+        serviceName: svc
+        servicePort: 80
+    asserts:
+      - equal:
+          path: data["path.yaml"]
+          value: |
+            type: PathPrefix
+            value: "/api"
+        documentIndex: 2
+
+  - it: should render a path match from an object with a pathType
+    set:
+      testGateway:
+        pathTypes: []
+        path: /custom
+        pathType: Exact
+        fullName: rel
+        index: 0
+        serviceName: svc
+        servicePort: 80
+    asserts:
+      - equal:
+          path: data["path.yaml"]
+          value: |
+            type: Exact
+            value: "/custom"
+        documentIndex: 3
+
+  - it: should default an object path without a pathType to PathPrefix
+    set:
+      testGateway:
+        pathTypes: []
+        path: /no-type
+        pathType: Exact
+        fullName: rel
+        index: 0
+        serviceName: svc
+        servicePort: 80
+    asserts:
+      - equal:
+          path: data["path.yaml"]
+          value: |
+            type: PathPrefix
+            value: "/no-type"
+        documentIndex: 4
+
+  # ========================================
+  # HTTPRoute Name Tests
+  # ========================================
+  - it: should name the route from the full name and host index
+    set:
+      testGateway:
+        pathTypes: []
+        path: /
+        pathType: Prefix
+        fullName: my-release-rstudio-connect
+        index: 0
+        serviceName: svc
+        servicePort: 80
+    asserts:
+      - equal:
+          path: data.name
+          value: my-release-rstudio-connect-gw-0
+        documentIndex: 5
+
+  - it: should use a multi-digit host index in the route name
+    set:
+      testGateway:
+        pathTypes: []
+        path: /
+        pathType: Prefix
+        fullName: rel
+        index: 12
+        serviceName: svc
+        servicePort: 80
+    asserts:
+      - equal:
+          path: data.name
+          value: rel-gw-12
+        documentIndex: 5
+
+  - it: should keep a name unchanged when it fits in 63 characters
+    set:
+      testGateway:
+        pathTypes: []
+        path: /
+        pathType: Prefix
+        fullName: cccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+        index: 0
+        serviceName: svc
+        servicePort: 80
+    asserts:
+      - equal:
+          path: data.name
+          value: cccccccccccccccccccccccccccccccccccccccccccccccccccccccccc-gw-0
+        documentIndex: 5
+
+  - it: should shorten a long full name and add a hash so the route name stays within 63 characters
+    set:
+      testGateway:
+        pathTypes: []
+        path: /
+        pathType: Prefix
+        fullName: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+        index: 3
+        serviceName: svc
+        servicePort: 80
+    asserts:
+      - equal:
+          path: data.name
+          value: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-bb882439-gw-3
+        documentIndex: 5
+      - matchRegex:
+          path: data.name
+          pattern: "^.{1,63}$"
+        documentIndex: 5
+
+  - it: should shorten a name that is one character too long for the plain form
+    set:
+      testGateway:
+        pathTypes: []
+        path: /
+        pathType: Prefix
+        fullName: ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+        index: 0
+        serviceName: svc
+        servicePort: 80
+    asserts:
+      - equal:
+          path: data.name
+          value: ccccccccccccccccccccccccccccccccccccccccccccccccc-aa7a1a67-gw-0
+        documentIndex: 5
+
+  # Two full names that share their first 56 characters must not collide.
+  - it: should give the first of two long names with a shared prefix its own name
+    set:
+      testGateway:
+        pathTypes: []
+        path: /
+        pathType: Prefix
+        fullName: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaax
+        index: 0
+        serviceName: svc
+        servicePort: 80
+    asserts:
+      - equal:
+          path: data.name
+          value: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-4590abaf-gw-0
+        documentIndex: 5
+
+  - it: should give the second of two long names with a shared prefix a different name
+    set:
+      testGateway:
+        pathTypes: []
+        path: /
+        pathType: Prefix
+        fullName: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaay
+        index: 0
+        serviceName: svc
+        servicePort: 80
+    asserts:
+      - equal:
+          path: data.name
+          value: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-c57de411-gw-0
+        documentIndex: 5
+
+  # ========================================
+  # Service backendRef Tests
+  # ========================================
+  - it: should render a backendRef with the service name and numeric port
+    set:
+      testGateway:
+        pathTypes: []
+        path: /
+        pathType: Prefix
+        fullName: rel
+        index: 0
+        serviceName: my-service
+        servicePort: 8080
+    asserts:
+      - equal:
+          path: data["backend.yaml"]
+          value: |
+            - name: my-service
+              port: 8080
+        documentIndex: 6
+
+  - it: should render a string service port as a bare number
+    set:
+      testGateway:
+        pathTypes: []
+        path: /
+        pathType: Prefix
+        fullName: rel
+        index: 0
+        serviceName: my-service
+        servicePort: "9090"
+    asserts:
+      - equal:
+          path: data["backend.yaml"]
+          value: |
+            - name: my-service
+              port: 9090
+        documentIndex: 6
+
+  - it: should fail for a named service port because backendRef needs a number
+    set:
+      testGateway:
+        pathTypes: []
+        path: /
+        pathType: Prefix
+        fullName: rel
+        index: 0
+        serviceName: my-service
+        servicePort: http
+    asserts:
+      - failedTemplate:
+          errorPattern: 'service port "http" must be a number'
+
+  - it: should fail for an empty service port instead of rendering port 0
+    set:
+      testGateway:
+        pathTypes: []
+        path: /
+        pathType: Prefix
+        fullName: rel
+        index: 0
+        serviceName: my-service
+        servicePort: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: 'service port "" must be a number'

@@ -252,6 +252,57 @@ Changing `components.positron.version` updates the init container spec on the
 Workbench pod and triggers a pod rollout. This is not a zero-downtime,
 session-only operation.
 
+## Labels
+
+Some clusters require labels on workloads, for example to track cost or ownership.
+Each kind of resource gets its labels from its own value:
+
+| Resource | Labels value |
+|---|---|
+| Workbench Deployment | `deployment.labels` |
+| Workbench server pods | `pod.labels` |
+| Session Jobs | `launcher.templateValues.job.labels` |
+| Session pods | `launcher.templateValues.pod.labels` |
+| Session Services | `launcher.templateValues.service.labels` |
+
+To use the same labels in several places, write them once with a YAML anchor (`&`), then reuse them with an alias (`*`).
+For example:
+
+```yaml
+deployment:
+  labels: &labels
+    costcenter: "1234"
+    team: data
+pod:
+  labels: *labels
+launcher:
+  templateValues:
+    job:
+      labels: *labels
+    pod:
+      labels: *labels
+    service:
+      labels: *labels
+```
+
+gives:
+
+```text
+Resource                    costcenter   team
+--------------------------  ----------   ----
+Workbench Deployment        1234         data
+Workbench server pods       1234         data
+Session Jobs                1234         data
+Session pods                1234         data
+Session Services            1234         data
+```
+
+- Quote every value, for example `costcenter: "1234"`. If a number, `true` or `false`, or a word like `yes` is not quoted, Kubernetes rejects the Deployment with an error like `json: cannot unmarshal number into Go struct field ObjectMeta.metadata.labels of type string`.
+- On the command line, use `--set-string` instead of `--set`. In Argo CD, set `forceString: true` on the Helm parameter.
+- For an empty value, use `""`, not a key with nothing after it. Depending on the Helm version, an empty key is either removed or rendered as `null`.
+- Changing `deployment.labels` does not restart pods. Changing `pod.labels` restarts the server pods.
+- Session labels need `launcher.useTemplates: true` (the default). They do not apply to sessions on additional Launcher clusters ([#942](https://github.com/rstudio/helm/issues/942)).
+
 ## General principles
 
 - In most places, we opt to pass Helm values directly into ConfigMaps. We automatically translate these into the
@@ -723,6 +774,20 @@ By default, an enabled Chronicle runs as an agent: it collects Workbench's data 
 server, which stores it. Deploy that server with the [posit-chronicle](https://github.com/rstudio/helm/tree/main/charts/posit-chronicle) chart. One server takes the data from every
 product, so the product pods need no access to the storage.
 
+Workbench requires `metrics-enabled: 1` to start Chronicle. To include login and session events, enable OpenTelemetry
+log export and point it at the agent in the same pod. Log export requires the Monitoring license feature.
+
+```yaml
+config:
+  server:
+    rserver.conf:
+      chronicle-enabled: 1
+      metrics-enabled: 1
+      otel-enabled: 1
+      otel-logs-enabled: 1
+      otel-logs-endpoint: http://127.0.0.1:5959/v1/logs
+```
+
 The chart sends to `http://posit-chronicle.<namespace>.svc.cluster.local`. That is the server's Service when the
 `posit-chronicle` chart is installed as a release named `posit-chronicle` in the same namespace as Workbench. For a
 server with another name or in another namespace, set its address:
@@ -1007,6 +1072,7 @@ When combining `sealedSecret.enabled=true` with rootless mode (`pod.runAsRoot=fa
 | config.userProvisioning | object | `{}` | DEPRECATED: use `config.sssd.conf` instead. A map of sssd config files, mounted to `/etc/sssd/conf.d/` with 0600 permissions. Only applied when `config.sssd.enabled=true`. |
 | dangerRegenerateAutomatedValues | bool | `false` |  |
 | deployment.annotations | object | `{}` | Additional annotations to add to the rstudio-workbench deployment |
+| deployment.labels | object | `{}` | Additional labels to add to the rstudio-workbench deployment. Quote numbers, for example `costcenter: "1234"` |
 | diagnostics | object | `{"directory":"/var/log/rstudio","enabled":false}` | Settings for enabling server diagnostics |
 | extraObjects | list | `[]` | Extra objects to deploy (value evaluated as a template) |
 | fullnameOverride | string | `""` | the full name of the release (can be overridden) |

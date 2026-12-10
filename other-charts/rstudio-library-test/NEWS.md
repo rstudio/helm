@@ -1,5 +1,10 @@
 # NEWS
 
+## 0.1.4
+
+- Update rstudio-library dependency to 0.1.40
+- Add unit tests for the Gateway API helpers (`testGateway`)
+
 ## 0.1.3
 
 - Update rstudio-library dependency to 0.1.39

@@ -4,6 +4,11 @@
 
 - BREAKING: when Chronicle is enabled (`chronicle-enabled` in `rserver.conf`), the chart now runs an agent that sends to a separate Chronicle server by default, instead of storing data in the Workbench pod. Set `chronicle.remoteServer.enabled: false` to keep storing it in the pod instead. See the [posit-chronicle chart README](https://github.com/rstudio/helm/tree/main/charts/posit-chronicle#connecting-the-products) for how to deploy the server and point Workbench at it. Sending to a server needs Workbench 2026.11 or later.
 
+## 0.23.1
+
+- Add `deployment.labels` to add labels to the Workbench Deployment. The default is empty, so rendered output does not change.
+  Changing it does not restart pods. See the new Labels section in the README for labelling pods and launched jobs.
+
 ## 0.23.0
 
 - **BREAKING**: the chart now rejects two kinds of config that used to render. Both fail at render

@@ -174,9 +174,17 @@ By default, an enabled Chronicle runs as an agent: it collects Connect's data an
 server, which stores it. Deploy that server with the [posit-chronicle](https://github.com/rstudio/helm/tree/main/charts/posit-chronicle) chart. One server takes the data from every
 product, so the product pods need no access to the storage.
 
+With Chronicle enabled, Connect requires a Prometheus endpoint and a local or S3 storage backend at startup, even
+when the agent only forwards data. Keep the chart default `prometheus.enabled: true`. Use the pod's local storage as
+shown, or keep your existing Chronicle S3 configuration. Enable OpenTelemetry to include events such as content visits
+and publishes.
+
 ```yaml
 config:
   Chronicle:
+    Enabled: true
+    LocalStorageEnabled: true
+  OpenTelemetry:
     Enabled: true
 ```
 
@@ -192,8 +200,8 @@ chronicle:
 
 This needs Connect 2026.11 or later, and a pod running as root, which is Connect's default (see
 [Chronicle settings not exposed by Connect](#chronicle-settings-not-exposed-by-connect)). Connect does not start with
-Chronicle enabled and no storage backend, so the chart sets `LocalStorageEnabled` when neither backend is configured;
-a Chronicle that sends to a server stores nothing there.
+Chronicle enabled and no storage backend, so the chart sets `LocalStorageEnabled` itself when neither
+`LocalStorageEnabled` nor `S3StorageEnabled` is given; a Chronicle that sends to a server stores nothing there.
 
 To have the Chronicle in the Connect pod store the data itself, set `chronicle.remoteServer.enabled: false` and
 configure a storage backend, as the next two sections describe.
@@ -429,6 +437,62 @@ job pods to reach Connect's embedded OTel collector directly (pod-to-pod).
 
 To override the advertise host, set `CONNECT_OPENTELEMETRY_COLLECTORADVERTISEHOST` explicitly in `pod.env`.
 
+## Labels
+
+Some clusters require labels on workloads, for example to track cost or ownership.
+Each kind of resource gets its labels from its own value:
+
+| Resource | Labels value |
+|---|---|
+| Connect Deployment | `deployment.labels` |
+| Connect server pods | `pod.labels` |
+| Content Jobs | `backends.kubernetes.defaultResourceJobBase`, under `metadata.labels` |
+| Content pods | `backends.kubernetes.defaultResourceJobBase`, under `spec.template.metadata.labels` |
+| Content Services | `backends.kubernetes.defaultResourceServiceBase`, under `metadata.labels` |
+
+With `launcher.enabled`, content uses `launcher.templateValues.job.labels`, `launcher.templateValues.pod.labels`, and `launcher.templateValues.service.labels` instead.
+
+To use the same labels in several places, write them once with a YAML anchor (`&`), then reuse them with an alias (`*`).
+For example:
+
+```yaml
+deployment:
+  labels: &labels
+    costcenter: "1234"
+    team: data
+pod:
+  labels: *labels
+backends:
+  kubernetes:
+    defaultResourceJobBase:
+      metadata:
+        labels: *labels
+      spec:
+        template:
+          metadata:
+            labels: *labels
+    defaultResourceServiceBase:
+      metadata:
+        labels: *labels
+```
+
+gives:
+
+```text
+Resource                    costcenter   team
+--------------------------  ----------   ----
+Connect Deployment          1234         data
+Connect server pods         1234         data
+Content Jobs                1234         data
+Content pods                1234         data
+Content Services            1234         data
+```
+
+- Quote every value, for example `costcenter: "1234"`. If a number, `true` or `false`, or a word like `yes` is not quoted, Kubernetes rejects the Deployment with an error like `json: cannot unmarshal number into Go struct field ObjectMeta.metadata.labels of type string`.
+- On the command line, use `--set-string` instead of `--set`. In Argo CD, set `forceString: true` on the Helm parameter.
+- For an empty value, use `""`, not a key with nothing after it. Depending on the Helm version, an empty key is either removed or rendered as `null`.
+- Changing `deployment.labels` does not restart pods. Changing `pod.labels` restarts the server pods.
+
 ## General principles
 
 - In most places, we opt to pass Helm values over configmaps. We translate these into the valid `.gcfg` file format
@@ -485,6 +549,7 @@ The Helm `config` values are converted into the `rstudio-connect.gcfg` service c
 | command | list | `[]` | The pod's run command. By default, it uses the container's default |
 | config | object | [Posit Connect Configuration Reference](https://docs.posit.co/connect/admin/appendix/off-host/helm-reference/) | A nested map of maps that generates the rstudio-connect.gcfg file |
 | deployment.annotations | object | `{}` | Additional annotations to add to the rstudio-connect deployment |
+| deployment.labels | object | `{}` | Additional labels to add to the rstudio-connect deployment. Quote numbers, for example `costcenter: "1234"` |
 | executionEnvironments | list | `[]` (disabled) | Optional list of execution environments to manage declaratively. Requires Connect version 2026.03.0 or later. When set, the chart renders these into a ConfigMap, mounts it into the Connect pod, and sets ExecutionEnvironments.ConfigFilePath in the Connect configuration. Changes take effect on every helm upgrade without requiring a pod restart or database reset. |
 | extraObjects | list | `[]` | Extra objects to deploy (value evaluated as a template) |
 | fullnameOverride | string | `""` | The full name of the release (can be overridden) |

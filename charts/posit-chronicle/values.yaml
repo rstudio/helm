@@ -86,10 +86,15 @@ pod:
     #   memory: "2Gi"
     #   cpu: "2000m"
 
+# -- The server's ID, a UUID that names this server's partition of the data. When set, the chart mounts it
+#    read-only, so the server keeps the same ID without a volume. Leave empty to have the server generate an ID on
+#    first start. Never change it once the server has stored data. See [Server ID](#server-id)
+serverId: ""
+
 # Configuration for application Persistent Volume Claims
 persistence:
-  # -- Enable persistence using Persistent Volume Claims. The volume holds the server ID and, with
-  #    `config.LocalStorage.Enabled=true`, the data
+  # -- Enable persistence using Persistent Volume Claims. The volume holds the data when
+  #    `config.LocalStorage.Enabled=true`, and the server ID when `serverId` is empty
   enabled: true
   # -- Persistent Volume Storage Class, defaults to the default Storage Class for the cluster
   storageClassName: ""
@@ -107,9 +112,6 @@ persistence:
   # -- Finalizers for the PVC
   finalizers:
     - kubernetes.io/pvc-protection
-  # -- Name of a Secret with a `server-id` key to use as the server's ID when `persistence.enabled=false`. Without
-  #    it, the ID is generated into an `emptyDir` and replaced on every restart
-  serverIdSecretName: ""
 
 # -- Additional secrets to mount to the Chronicle server pod
 extraSecretMounts: []

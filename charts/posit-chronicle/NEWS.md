@@ -1,7 +1,12 @@
 # Changelog
 
-## 0.6.1
-- Add `persistence.serverIdSecretName`, a stable server ID from a Secret instead of a volume.
+## 0.7.1
+- The install notes and README describe how the Workbench, Connect and Package Manager charts send to this server
+  by default, and their `chronicle.remoteServer.address` setting.
+
+## 0.7.0
+- Add `serverId`. When set, the chart supplies the server's ID from the ConfigMap, mounted read-only, so the server
+  keeps its ID without a persistent volume. This is the recommended setup when the data is in S3.
 
 ## 0.6.0
 - The chart is no longer deprecated. It deploys a Chronicle server for a Single Server deployment, where the Chronicle

@@ -54,26 +54,55 @@ include, so the server can be upgraded on its own, ahead of the products.
 
 ### Server ID
 
-The server names its partition of the data with an ID that it generates on first start. With `persistence.enabled=true`
-the ID is kept on the data volume, at `config.LocalStorage.Path`, so the server keeps it across restarts. Keep
-persistence enabled when storing data in S3 as well; the volume then holds only the ID and can be small.
+The server names its partition of the data with an ID, a UUID. The ID must stay the same for the life of the server.
+If it changes, data that the server wrote under the previous ID and had not yet compacted, at least the current hour,
+never appears in the daily or curated data.
 
-Set `persistence.enabled=false` and `persistence.serverIdSecretName` to the name of a Secret with a `server-id` key,
-and the chart mounts that Secret as the server's ID instead of a volume. Create the Secret yourself, with an ID you
-generate once and never reuse for another server on the same bucket prefix:
+How to keep the ID depends on where the server stores its data.
 
-```{.bash}
-kubectl create secret generic chronicle-server-id --from-literal=server-id="$(uuidgen)"
-```
+#### Local storage
+
+Keep `persistence.enabled=true`, which is the default. The server generates an ID on first start and keeps it on the
+data volume, at `config.LocalStorage.Path`.
+
+#### S3 storage
+
+Set `serverId`, and turn off the persistent volume, which the server then has no use for:
 
 ```yaml
+serverId: "<uuid>"
+
 persistence:
   enabled: false
-  serverIdSecretName: "chronicle-server-id"
+
+config:
+  LocalStorage:
+    Enabled: false
+  S3Storage:
+    Enabled: true
+    Bucket: "posit-chronicle"
+    Region: "us-east-2"
 ```
 
-Without `persistence.serverIdSecretName`, disabling persistence puts the ID in an `emptyDir` that is replaced with a
-new ID on every restart.
+To choose the value:
+
+- For a new server, generate a UUID once, for example with `uuidgen`.
+- For a server that has already stored data, use its current ID. Read it from the running pod before you change
+  anything:
+
+  ```bash
+  kubectl exec <release-name>-posit-chronicle-0 -- cat /opt/chronicle-data/server-id
+  ```
+
+The chart keeps the ID in its ConfigMap and mounts it read-only, so the server never generates one.
+
+Never change `serverId` once the server has stored data, and never give the same ID to another Chronicle server that
+writes to the same bucket and prefix. For this reason `serverId` cannot be set when `replicas` is greater than 1.
+
+::: {.callout-important}
+With `persistence.enabled=false` and no `serverId`, the ID is kept in an `emptyDir`, and the server gets a new ID
+each time its pod is recreated.
+:::
 
 ## HTTPS Configuration
 
