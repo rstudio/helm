@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.23.2
+
+- Add optional Gateway API support: the chart creates `HTTPRoute` resources from the `gatewayApi` values. It is off by default and independent of `ingress`.
+- Fail the render if `gatewayApi.enabled` is true, `gatewayApi.hosts` is set, and `gatewayApi.parentRefs` is empty.
+- Add Gateway API example values for each product, and kgateway policies for Posit products, under `examples/<product>/ingress/`.
+- Update the `rstudio-library` dependency to 0.1.40.
+
 ## 0.23.1
 
 - Add `deployment.labels` to add labels to the Workbench Deployment. The default is empty, so rendered output does not change.

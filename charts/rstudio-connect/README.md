@@ -1,6 +1,6 @@
 # Posit Connect
 
-![Version: 0.21.7](https://img.shields.io/badge/Version-0.21.7-informational?style=flat-square) ![AppVersion: 2026.11.1](https://img.shields.io/badge/AppVersion-2026.11.1-informational?style=flat-square)
+![Version: 0.21.8](https://img.shields.io/badge/Version-0.21.8-informational?style=flat-square) ![AppVersion: 2026.11.1](https://img.shields.io/badge/AppVersion-2026.11.1-informational?style=flat-square)
 
 #### _Official Helm chart for Posit Connect_
 
@@ -45,11 +45,11 @@ To ensure reproducibility in your environment and insulate yourself from future 
 
 ## Installing the chart
 
-To install the chart with the release name `my-release` at version 0.21.7:
+To install the chart with the release name `my-release` at version 0.21.8:
 
 ```{.bash}
 helm repo add rstudio https://helm.rstudio.com
-helm upgrade --install my-release rstudio/rstudio-connect --version=0.21.7
+helm upgrade --install my-release rstudio/rstudio-connect --version=0.21.8
 ```
 
 To explore other chart versions, look at:
@@ -448,6 +448,37 @@ Content Services            1234         data
 - For an empty value, use `""`, not a key with nothing after it. Depending on the Helm version, an empty key is either removed or rendered as `null`.
 - Changing `deployment.labels` does not restart pods. Changing `pod.labels` restarts the server pods.
 
+## Gateway API
+
+This chart can optionally create Kubernetes [Gateway API](https://gateway-api.sigs.k8s.io/) `HTTPRoute` resources that point at the chart `Service`. This is controlled with `gatewayApi.enabled` and is **independent** of the built-in `Ingress` (`ingress.enabled`); you may enable one, both, or neither.
+
+**Prerequisites:** Install the Gateway API CRDs in your cluster and provision a `Gateway` (and `GatewayClass`) appropriate for your ingress controller. This chart does not create a `Gateway` resource; set `gatewayApi.parentRefs` to attach each `HTTPRoute` to your existing `Gateway`.
+
+**TLS:** Termination is typically configured on the `Gateway` listener or by your controller, not on `HTTPRoute`. This chart does not mirror `ingress.tls` onto Gateway API resources.
+
+**Cross-namespace parents:** If the `Gateway` lives in another namespace, its listeners must allow routes from the release namespace. Set `allowedRoutes.namespaces` on each listener to `from: All` or `from: Selector`. The default is `Same`. You do not need a `ReferenceGrant` for this.
+
+Example:
+
+```yaml
+gatewayApi:
+  enabled: true
+  parentRefs:
+    - name: contour
+      namespace: projectcontour
+      kind: Gateway
+      group: gateway.networking.k8s.io
+  hosts:
+    - host: connect.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+```
+
+Path entries use the same shape as `ingress.hosts` paths: a string or an object with `path` and optional `pathType` (`Prefix`, `Exact`, or `RegularExpression`). The chart does not accept the Ingress `pathType` `ImplementationSpecific`, because Gateway API has no equivalent. If you copy values from `ingress.hosts`, change that `pathType` to `Prefix` or `Exact`, or the render fails. Each `gatewayApi.hosts` entry becomes one `HTTPRoute`. The backend uses `service.port`, which must be numeric for the Gateway API `backendRef`.
+
+**Examples:** See [Configuring Posit Connect with Gateway API](https://docs.posit.co/helm/examples/connect/ingress/gateway-api.html) for example `gatewayApi` values. The kgateway policies that Posit products need are in [Configuring kgateway policies for Posit products](https://docs.posit.co/helm/examples/workbench/ingress/kgateway-policies.html).
+
 ## General principles
 
 - In most places, we opt to pass Helm values over configmaps. We translate these into the valid `.gcfg` file format
@@ -506,6 +537,11 @@ The Helm `config` values are converted into the `rstudio-connect.gcfg` service c
 | executionEnvironments | list | `[]` (disabled) | Optional list of execution environments to manage declaratively. Requires Connect version 2026.03.0 or later. When set, the chart renders these into a ConfigMap, mounts it into the Connect pod, and sets ExecutionEnvironments.ConfigFilePath in the Connect configuration. Changes take effect on every helm upgrade without requiring a pod restart or database reset. |
 | extraObjects | list | `[]` | Extra objects to deploy (value evaluated as a template) |
 | fullnameOverride | string | `""` | The full name of the release (can be overridden) |
+| gatewayApi | object | `{"annotations":{},"enabled":false,"hosts":[],"labels":{},"parentRefs":[]}` | Gateway API (HTTPRoute) resources. Independent of `ingress`; both may be enabled if desired. |
+| gatewayApi.annotations | object | `{}` | Annotations for all HTTPRoute resources created by this chart |
+| gatewayApi.hosts | list | `[]` | Same shape as `ingress.hosts`. Each entry becomes one HTTPRoute; omit or use empty `paths` to skip an entry. Unlike `ingress.hosts`, `pathType` `ImplementationSpecific` is not accepted and fails the render; use `Prefix`, `Exact`, or `RegularExpression`. |
+| gatewayApi.labels | object | `{}` | Extra labels for all HTTPRoute resources created by this chart |
+| gatewayApi.parentRefs | list | `[]` | parentRefs attach HTTPRoutes to an existing Gateway (or other supported parent). Required when `gatewayApi.enabled` is true. [Gateway API parent reference](https://gateway-api.sigs.k8s.io/reference/spec/#gateway.networking.k8s.io/v1.ParentReference) |
 | image | object | `{"imagePullPolicy":"IfNotPresent","imagePullSecrets":[],"os":"ubuntu-24.04","repository":"posit/connect","tag":""}` | Defines the Posit Connect image to deploy |
 | image.imagePullPolicy | string | `"IfNotPresent"` | The imagePullPolicy for the main pod image |
 | image.imagePullSecrets | list | `[]` | an array of kubernetes secrets for pulling the main pod image from private registries |

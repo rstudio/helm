@@ -1,0 +1,23 @@
+# GKE Gateway health check for Posit Connect.
+# The GKE load balancer checks "/" by default, and Connect redirects "/".
+# This policy checks /__ping__ on port 3939, the path that the chart's probes use.
+# Apply it in the release namespace. The chart does not create it.
+# Edit the names and namespaces below to match your release.
+# The port is the container port (3939, the chart's service.targetPort), not service.port.
+# If you change service.targetPort, change the port here.
+apiVersion: networking.gke.io/v1
+kind: HealthCheckPolicy
+metadata:
+  name: posit-connect-health
+  namespace: rstudio-connect
+spec:
+  default:
+    config:
+      type: HTTP
+      httpHealthCheck:
+        requestPath: /__ping__
+        port: 3939
+  targetRef:
+    group: ""
+    kind: Service
+    name: posit-connect-rstudio-connect

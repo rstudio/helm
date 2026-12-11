@@ -1,0 +1,22 @@
+# Merge this fragment into the values for your Posit Package Manager release.
+# Requires an existing Gateway. The route works with any Gateway API implementation.
+# The controller settings that the product needs are documented for kgateway and GKE only.
+# With KGateway, apply the TrafficPolicy named posit-pm-traffic from
+# kgateway policies example page so that large package uploads and
+# downloads are not cut off. It assumes the release name posit-pm in the namespace
+# rstudio-pm. Edit it if yours differ.
+# Attach the route to the HTTPS listener only, so the product is not served over plain HTTP.
+# The sectionName value must match the HTTPS listener name on your Gateway.
+# The Gateway owner adds a redirect from the HTTP listener (see the Gateway API example page).
+gatewayApi:
+  enabled: true
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: posit-shared  # TODO: Fill in the name of your shared Gateway.
+      namespace: gateway-system  # TODO: Fill in the namespace of your shared Gateway.
+      sectionName: https
+  hosts:
+    - host: packagemanager.example.com  # TODO: Fill in your hostname.
+      paths:
+        - /
