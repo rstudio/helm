@@ -1,9 +1,9 @@
 apiVersion: v2
 name: posit-chronicle
 description: Official Helm chart for Posit Chronicle Server
-version: 0.7.1
+version: 0.7.2
 appVersion: 1.10.0
-icon: https://posit.co/wp-content/themes/Posit/dist/images/favicon/apple-touch-icon-180x180.png
+icon: https://raw.githubusercontent.com/rstudio/helm/main/images/posit-icon-fullcolor.svg
 home: https://www.posit.co
 sources:
   - https://github.com/rstudio/helm
