@@ -7,3 +7,5 @@ owners:
     email: docker@rstudio.com
 ignore:
   - name: rstudio-launcher-rbac
+  - name: rstudio-workbench
+    version: ^0\.5\.14$
