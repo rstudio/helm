@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.7.2
+- Use the Posit icon in this repository as the chart icon. The previous icon URL returned a 404.
+
 ## 0.7.1
 - The install notes and README describe how the Workbench, Connect and Package Manager charts send to this server
   by default, and their `chronicle.remoteServer.address` setting.
