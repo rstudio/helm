@@ -72,3 +72,73 @@ tests:
       - matchRegex:
           path: 'data["chronicle-local.gcfg"]'
           pattern: '\[Logging\]\nLevel=DEBUG'
+
+  - it: should send to the posit-chronicle server in the release namespace when Chronicle is enabled
+    template: configmap-general.yaml
+    documentIndex: 0
+    release:
+      namespace: posit
+    set:
+      config:
+        server:
+          rserver.conf:
+            chronicle-enabled: 1
+            metrics-enabled: 1
+    asserts:
+      - matchRegex:
+          path: 'data["chronicle-local.gcfg"]'
+          pattern: '\[Server\]\nAddress=http://posit-chronicle\.posit\.svc\.cluster\.local\nEnabled=false'
+
+  - it: should use chronicle.remoteServer.address when it is set
+    template: configmap-general.yaml
+    documentIndex: 0
+    set:
+      config:
+        server:
+          rserver.conf:
+            chronicle-enabled: 1
+      chronicle:
+        remoteServer:
+          address: https://chronicle.example.com:8443
+    asserts:
+      - matchRegex:
+          path: 'data["chronicle-local.gcfg"]'
+          pattern: 'Address=https://chronicle\.example\.com:8443'
+
+  - it: should leave Chronicle storing in the pod when chronicle.remoteServer.enabled is false
+    template: configmap-general.yaml
+    documentIndex: 0
+    set:
+      config:
+        server:
+          rserver.conf:
+            chronicle-enabled: 1
+      chronicle:
+        remoteServer:
+          enabled: false
+    asserts:
+      - notExists:
+          path: 'data["chronicle-local.gcfg"]'
+
+  - it: should let config.server and chronicle.localConfig override the remote server settings
+    template: configmap-general.yaml
+    documentIndex: 0
+    set:
+      config:
+        server:
+          rserver.conf:
+            chronicle-enabled: 1
+          chronicle-local.gcfg:
+            Server:
+              Address: http://other.example.com
+      chronicle:
+        localConfig:
+          Logging:
+            Output: STDOUT
+    asserts:
+      - matchRegex:
+          path: 'data["chronicle-local.gcfg"]'
+          pattern: 'Address=http://other\.example\.com\nEnabled=false'
+      - matchRegex:
+          path: 'data["chronicle-local.gcfg"]'
+          pattern: 'Output=STDOUT'

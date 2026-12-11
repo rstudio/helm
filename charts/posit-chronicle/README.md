@@ -1,6 +1,6 @@
 # Posit Chronicle
 
-![Version: 0.7.0](https://img.shields.io/badge/Version-0.7.0-informational?style=flat-square) ![AppVersion: 1.10.0](https://img.shields.io/badge/AppVersion-1.10.0-informational?style=flat-square)
+![Version: 0.7.1](https://img.shields.io/badge/Version-0.7.1-informational?style=flat-square) ![AppVersion: 1.10.0](https://img.shields.io/badge/AppVersion-1.10.0-informational?style=flat-square)
 
 #### _Official Helm chart for Posit Chronicle Server_
 
@@ -40,11 +40,11 @@ To ensure a stable production deployment:
 
 ## Installing the chart
 
-To install the chart with the release name `my-release` at version 0.7.0:
+To install the chart with the release name `my-release` at version 0.7.1:
 
 ```{.bash}
 helm repo add rstudio https://helm.rstudio.com
-helm upgrade --install my-release rstudio/posit-chronicle --version=0.7.0
+helm upgrade --install my-release rstudio/posit-chronicle --version=0.7.1
 ```
 
 To explore other chart versions, look at:
@@ -62,38 +62,36 @@ Chronicle, and in this setup the Chronicle in each product only collects, and se
 This keeps storage credentials and the work of aggregating the data out of the product pods, and leaves one writer to
 the storage.
 
-Unless it is pointed at a server, the Chronicle in each product also stores the data it collects, and this chart is
-not needed. See the [Workbench](https://github.com/rstudio/helm/tree/main/charts/rstudio-workbench#chronicle) and
-[Connect](https://github.com/rstudio/helm/tree/main/charts/rstudio-connect#chronicle) charts for that setup.
+### Connecting the products
 
-To point a product at the server, set the following in the product's `chronicle-local.gcfg`, where the address is the
-server's Service:
+The [Workbench](https://github.com/rstudio/helm/tree/main/charts/rstudio-workbench#chronicle),
+[Connect](https://github.com/rstudio/helm/tree/main/charts/rstudio-connect#chronicle) and
+[Package Manager](https://github.com/rstudio/helm/tree/main/charts/rstudio-pm#chronicle) charts send to this server by
+default when Chronicle is enabled in the product. They look for it at
+`http://posit-chronicle.<namespace>.svc.cluster.local`, so install this chart as a release named `posit-chronicle` in
+the same namespace as the products and they need no further setting:
+
+```{.bash}
+helm upgrade --install posit-chronicle rstudio/posit-chronicle
+```
+
+With any other release name or namespace, give each product chart the address of the server's Service:
+
+```yaml
+chronicle:
+  remoteServer:
+    address: http://<release-name>-posit-chronicle.<namespace>.svc.cluster.local
+```
+
+Each product chart can also have the Chronicle in the product store the data itself, with
+`chronicle.remoteServer.enabled: false`. This chart is then not needed.
+
+A product that is not installed with its chart is pointed at the server in its `chronicle-local.gcfg`:
 
 ```ini
 [Server]
 Enabled = false
 Address = http://<release-name>-posit-chronicle.<namespace>.svc.cluster.local
-```
-
-With the Connect chart, this goes in `chronicle.localConfig`:
-
-```yaml
-chronicle:
-  localConfig:
-    Server:
-      Enabled: false
-      Address: http://<release-name>-posit-chronicle.<namespace>.svc.cluster.local
-```
-
-With the Workbench chart, this goes in `config.server`:
-
-```yaml
-config:
-  server:
-    chronicle-local.gcfg:
-      Server:
-        Enabled: false
-        Address: http://<release-name>-posit-chronicle.<namespace>.svc.cluster.local
 ```
 
 Keep the server on the newest Chronicle release. It accepts data from the older Chronicle versions that the products

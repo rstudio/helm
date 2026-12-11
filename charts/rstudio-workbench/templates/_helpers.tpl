@@ -718,6 +718,14 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end -}}
 
 {{- /*
+  Whether Chronicle is enabled and sends to a separate Chronicle server. Renders "true" or nothing.
+*/ -}}
+{{- define "rstudio-workbench.chronicle.remoteServer" -}}
+  {{- $enabled := dig "rserver.conf" "chronicle-enabled" "" .Values.config.server | toString | lower }}
+  {{- if and (has $enabled (list "true" "1" "yes" "on")) .Values.chronicle.remoteServer.enabled }}true{{- end }}
+{{- end -}}
+
+{{- /*
   The config.server, config.session and config.profiles sections render every file as .ini, the
   same way whatever its name. Two tables describe the files that need more than that. They drive
   only the checks in rstudio-workbench.config.validate and the NOTES warnings, never rendering.

@@ -34,6 +34,28 @@ Please consider removing this configuration value.
 
 {{- /* chart deprecations and misconfiguration warnings */ -}}
 
+{{- /* Chronicle gets Connect's events from its OpenTelemetry logs, and what is not collected is lost. */ -}}
+{{- $truthy := list "true" "1" "yes" "on" }}
+{{- $chronicleEnabled := dig "Chronicle" "Enabled" false .Values.config | toString | lower }}
+{{- $otelEnabled := dig "OpenTelemetry" "Enabled" false .Values.config | toString | lower }}
+{{- if and (has $chronicleEnabled $truthy) (not (has $otelEnabled $truthy)) }}
+
+WARNING: Chronicle is enabled, but OpenTelemetry is not. Chronicle is not collecting certain data.
+  - Chronicle gets Connect's events, such as content visits and publishes, from its OpenTelemetry logs. Without them
+    these events are missing from Chronicle's data, and what is not collected is lost.
+  - Set `config.OpenTelemetry.Enabled: true` to collect them.
+{{- end }}
+
+{{- /* Sending to a separate Chronicle server is the default, and nothing checks that the server is there. */ -}}
+{{- if include "rstudio-connect.chronicle.remoteServer" . }}
+
+NOTE: Chronicle is enabled and sends what it collects to a separate Chronicle server at
+{{ dig "Server" "Address" "" (include "rstudio-connect.chronicle.localConfig" . | fromYaml) }}. It stores nothing in the Connect pod.
+  - If no Chronicle server is reachable at that address, the data is not stored anywhere. Deploy the server with the
+    `posit-chronicle` chart, or set `chronicle.remoteServer.address` to the address of an existing one.
+  - Set `chronicle.remoteServer.enabled: false` to have the Chronicle in this pod store the data itself.
+{{- end }}
+
 {{- if and .Values.launcher.enabled .Values.backends.kubernetes.enabled }}
   {{- fail "\n\n`launcher.enabled` and `backends.kubernetes.enabled` cannot both be true"}}
 {{- end }}

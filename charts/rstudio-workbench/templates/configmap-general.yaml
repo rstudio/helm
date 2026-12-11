@@ -143,6 +143,13 @@ data:
 {{- else }}
   {{- $overrideDict = mergeOverwrite (dict "rserver.conf" (dict "auth-pam-sessions-enabled" 1)) $overrideDict }}
 {{- end }}
+{{- /* The settings that send to a separate Chronicle server go into chronicle-local.gcfg under any
+       config.server entry of the same name, which wins on conflicts. */}}
+{{- if include "rstudio-workbench.chronicle.remoteServer" . }}
+  {{- $chronicleAddress := .Values.chronicle.remoteServer.address | default (printf "http://posit-chronicle.%s.svc.cluster.local" .Release.Namespace) }}
+  {{- $chronicleServer := dict "Server" (dict "Enabled" false "Address" $chronicleAddress) }}
+  {{- $overrideDict = mergeOverwrite (dict "chronicle-local.gcfg" $chronicleServer) $overrideDict }}
+{{- end }}
 {{- /* Renders chronicle.localConfig as a chronicle-local.gcfg. Needs no mount of its own: this
        ConfigMap lands at /mnt/configmap/rstudio, which is on XDG_CONFIG_DIRS, where rserver
        finds the override and symlinks it beside the config it generates. Deep-merges with any

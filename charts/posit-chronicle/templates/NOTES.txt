@@ -1,11 +1,11 @@
 {{ include "posit-chronicle.fullname" . }} successfully deployed to namespace {{ .Release.Namespace }}
 
-Point the Chronicle bundled with Workbench and Connect at this server by setting, in each product's
-chronicle-local.gcfg:
+The Workbench, Connect and Package Manager charts send to http://posit-chronicle.{{ include "posit-chronicle.namespace" . }}.svc.cluster.local by
+default when Chronicle is enabled. If that is not this server's address, set it in each product chart:
 
-  [Server]
-  Enabled = false
-  Address = http{{ if .Values.config.HTTPS.Enabled }}s{{ end }}://{{ include "posit-chronicle.fullname" . }}.{{ include "posit-chronicle.namespace" . }}.svc.cluster.local{{ if ne (int .Values.service.port) (ternary 443 80 .Values.config.HTTPS.Enabled) }}:{{ .Values.service.port }}{{ end }}
+  chronicle:
+    remoteServer:
+      address: http{{ if .Values.config.HTTPS.Enabled }}s{{ end }}://{{ include "posit-chronicle.fullname" . }}.{{ include "posit-chronicle.namespace" . }}.svc.cluster.local{{ if ne (int .Values.service.port) (ternary 443 80 .Values.config.HTTPS.Enabled) }}:{{ .Values.service.port }}{{ end }}
 {{ if and (not .Values.persistence.enabled) (not .Values.serverId) }}
 WARNING: Neither persistence nor `.Values.serverId` is set, so the server gets a new ID each time its pod is recreated. Data that a previous
 pod had not yet compacted into an hourly file stays under the old ID.

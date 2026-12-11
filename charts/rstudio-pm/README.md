@@ -1,6 +1,6 @@
 # Posit Package Manager
 
-![Version: 0.20.11](https://img.shields.io/badge/Version-0.20.11-informational?style=flat-square) ![AppVersion: 2026.11.2](https://img.shields.io/badge/AppVersion-2026.11.2-informational?style=flat-square)
+![Version: 0.21.0](https://img.shields.io/badge/Version-0.21.0-informational?style=flat-square) ![AppVersion: 2026.11.2](https://img.shields.io/badge/AppVersion-2026.11.2-informational?style=flat-square)
 
 #### _Official Helm chart for Posit Package Manager_
 
@@ -39,11 +39,11 @@ To ensure a stable production deployment:
 
 ## Installing the chart
 
-To install the chart with the release name `my-release` at version 0.20.11:
+To install the chart with the release name `my-release` at version 0.21.0:
 
 ```{.bash}
 helm repo add rstudio https://helm.rstudio.com
-helm upgrade --install my-release rstudio/rstudio-pm --version=0.20.11
+helm upgrade --install my-release rstudio/rstudio-pm --version=0.21.0
 ```
 
 To explore other chart versions, look at:
@@ -260,6 +260,32 @@ config:
     Enabled: true
 ```
 
+### Sending to a Chronicle server
+
+By default, an enabled Chronicle runs as an agent: it collects Package Manager's data and sends it to a separate
+Chronicle server, which stores it. Deploy that server with the [posit-chronicle](https://github.com/rstudio/helm/tree/main/charts/posit-chronicle) chart. One server takes the data from
+every product, so the product pods need no access to the storage.
+
+The chart sends to `http://posit-chronicle.<namespace>.svc.cluster.local`. That is the server's Service when the
+`posit-chronicle` chart is installed as a release named `posit-chronicle` in the same namespace as Package Manager. For a
+server with another name or in another namespace, set its address:
+
+```yaml
+chronicle:
+  remoteServer:
+    address: http://my-release-posit-chronicle.other-namespace.svc.cluster.local
+```
+
+This needs Package Manager 2026.11 or later.
+
+To have the Chronicle in the Package Manager pod store the data itself, set `chronicle.remoteServer.enabled: false`:
+
+```yaml
+chronicle:
+  remoteServer:
+    enabled: false
+```
+
 ### Chronicle settings not exposed by Package Manager
 
 Package Manager rewrites Chronicle's configuration file on every start, so it cannot be edited directly. Use
@@ -288,6 +314,8 @@ bundled with the Package Manager you are deploying.
 | awsAccessKeyId | bool | `false` | awsAccessKeyId is the access key id for s3 access, used also to gate file creation |
 | awsSecretAccessKey | string | `nil` | awsSecretAccessKey is the secret access key, needs to be filled if access_key_id is |
 | chronicle.localConfig | object | `{}` | Overrides for the bundled Chronicle, rendered as a `chronicle-local.gcfg` and applied    after the configuration Package Manager generates. Keys are Chronicle's own `.gcfg`    sections and properties    ([reference](https://docs.posit.co/chronicle/appendix/library/advanced-configuration.html)).    Use it for anything `config.Chronicle` does not expose. |
+| chronicle.remoteServer.address | string | `""` | Address of the Chronicle server. Defaults to `http://posit-chronicle.<namespace>.svc.cluster.local`, the    Service of a `posit-chronicle` release named `posit-chronicle` in this release's namespace |
+| chronicle.remoteServer.enabled | bool | `true` | When Chronicle is enabled (`config.Chronicle.Enabled`), run it as an agent that sends what it collects to a    separate Chronicle server, deployed with the `posit-chronicle` chart, and stores nothing in this pod. Set    to `false` to have the Chronicle in this pod store the data itself |
 | command | bool | `false` | command is the pod's run command. By default, it uses the container's default |
 | config | object | `{"HTTP":{"Listen":":4242"},"Metrics":{"Enabled":true}}` | config is a nested map of maps that generates the rstudio-pm.gcfg file |
 | deployment.labels | object | `{}` | Additional labels to add to the rstudio-pm deployment. Quote numbers, for example `costcenter: "1234"` |

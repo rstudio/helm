@@ -69,3 +69,68 @@ tests:
           content:
             mountPath: /etc/rstudio-pm/chronicle
           any: true
+
+  - it: should send to the posit-chronicle server in the release namespace when Chronicle is enabled
+    template: configmap.yaml
+    release:
+      namespace: posit
+    set:
+      config:
+        Chronicle:
+          Enabled: true
+    asserts:
+      - matchRegex:
+          path: 'data["chronicle-local.gcfg"]'
+          pattern: '\[Server\]\nAddress=http://posit-chronicle\.posit\.svc\.cluster\.local\nEnabled=false'
+
+  - it: should mount the remote server settings when Chronicle is enabled
+    template: deployment.yaml
+    set:
+      config:
+        Chronicle:
+          Enabled: true
+    asserts:
+      - exists:
+          path: 'spec.template.spec.containers[0].volumeMounts[?(@.subPath=="chronicle-local.gcfg")]'
+
+  - it: should use chronicle.remoteServer.address when it is set
+    template: configmap.yaml
+    set:
+      config:
+        Chronicle:
+          Enabled: true
+      chronicle:
+        remoteServer:
+          address: https://chronicle.example.com:8443
+    asserts:
+      - matchRegex:
+          path: 'data["chronicle-local.gcfg"]'
+          pattern: 'Address=https://chronicle\.example\.com:8443'
+
+  - it: should leave Chronicle storing in the pod when chronicle.remoteServer.enabled is false
+    template: configmap.yaml
+    set:
+      config:
+        Chronicle:
+          Enabled: true
+      chronicle:
+        remoteServer:
+          enabled: false
+    asserts:
+      - notExists:
+          path: 'data["chronicle-local.gcfg"]'
+
+  - it: should let chronicle.localConfig override the remote server settings
+    template: configmap.yaml
+    set:
+      config:
+        Chronicle:
+          Enabled: true
+      chronicle:
+        localConfig:
+          Server:
+            Address: http://other.example.com
+    asserts:
+      - matchRegex:
+          path: 'data["chronicle-local.gcfg"]'
+          pattern: 'Address=http://other\.example\.com\nEnabled=false'

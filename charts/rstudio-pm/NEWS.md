@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.21.0
+
+- BREAKING: when Chronicle is enabled (`config.Chronicle.Enabled`), the chart now runs an agent that sends to a separate Chronicle server by default, instead of storing data in the Package Manager pod. Set `chronicle.remoteServer.enabled: false` to keep storing it in the pod instead. See the [posit-chronicle chart README](https://github.com/rstudio/helm/tree/main/charts/posit-chronicle#connecting-the-products) for how to deploy the server and point Package Manager at it. Sending to a server needs Package Manager 2026.11 or later.
+- The install notes say where Chronicle's data is stored.
+
 ## 0.20.11
 
 - Add `deployment.labels` to add labels to the Package Manager Deployment. The default is empty, so rendered output does not change.
