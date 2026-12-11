@@ -11,6 +11,12 @@ metadata:
     {{ toYaml . | nindent 4 }}
   {{- end }}
 data:
+  {{- if .Values.serverId }}
+  {{- if gt (int .Values.replicas) 1 }}
+  {{- fail ".Values.serverId gives every replica the same server ID, so it cannot be set when .Values.replicas is greater than 1." }}
+  {{- end }}
+  server-id: {{ .Values.serverId | quote }}
+  {{- end }}
   posit-chronicle.gcfg: |
     {{- if .Values.config.HTTPS.Enabled }}
     [HTTPS]

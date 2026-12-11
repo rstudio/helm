@@ -1,0 +1,72 @@
+suite: test deployment labels
+templates:
+  - configmap.yaml
+  - secret-aws-creds.yaml
+  - secret-rstudio-pm-key.yaml
+  - deployment.yaml
+tests:
+  - it: should not add labels to the Deployment by default
+    template: deployment.yaml
+    asserts:
+      - notExists:
+          path: metadata.labels
+  - it: should add deployment.labels to the Deployment metadata
+    template: deployment.yaml
+    set:
+      deployment.labels:
+        costcenter: "1234"
+        team: data
+    asserts:
+      - equal:
+          path: metadata.labels
+          value:
+            costcenter: "1234"
+            team: data
+  - it: should not change the selector or the pod template labels
+    template: deployment.yaml
+    set:
+      deployment.labels:
+        costcenter: "1234"
+    asserts:
+      - equal:
+          path: spec.selector.matchLabels
+          value:
+            app.kubernetes.io/name: rstudio-pm
+            app.kubernetes.io/instance: RELEASE-NAME
+      - equal:
+          path: spec.template.metadata.labels
+          value:
+            app.kubernetes.io/name: rstudio-pm
+            app.kubernetes.io/instance: RELEASE-NAME
+  - it: should keep quoted values as strings, including leading zeros
+    template: deployment.yaml
+    set:
+      deployment.labels:
+        costcenter: "0012345"
+    asserts:
+      - equal:
+          path: metadata.labels.costcenter
+          value: "0012345"
+  - it: should keep deployment.labels and pod.labels separate
+    template: deployment.yaml
+    set:
+      deployment.labels:
+        team: from-deployment
+      pod.labels:
+        team: from-pod
+    asserts:
+      - equal:
+          path: metadata.labels
+          value:
+            team: from-deployment
+      - equal:
+          path: spec.template.metadata.labels.team
+          value: from-pod
+  - it: should render when the deployment key is missing, as with helm upgrade --reuse-values from 0.20.10
+    template: deployment.yaml
+    set:
+      deployment: null
+    asserts:
+      - notFailedTemplate: {}
+      - notExists:
+          path: metadata.labels
