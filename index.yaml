@@ -24,6 +24,53 @@ entries:
         - url: https://artifacthub.io/packages/helm/rstudio/rstudio-workbench
     apiVersion: v2
     appVersion: 1.10.0
+    created: "2026-12-11T18:29:44.181610061Z"
+    description: Official Helm chart for Posit Chronicle Server
+    digest: 51ca65de19a34934f7fc830100a618516df74b8eb01afb90d5c307c4d8c52d4d
+    home: https://www.posit.co
+    icon: https://posit.co/wp-content/themes/Posit/dist/images/favicon/apple-touch-icon-180x180.png
+    keywords:
+    - rstudio
+    - posit
+    - chronicle
+    - metrics
+    - monitoring
+    - observability
+    - analytics
+    - data science
+    maintainers:
+    - email: docker@posit.co
+      name: sol-eng
+      url: https://github.com/sol-eng
+    name: posit-chronicle
+    sources:
+    - https://github.com/rstudio/helm
+    urls:
+    - https://github.com/rstudio/helm/releases/download/posit-chronicle-0.7.1/posit-chronicle-0.7.1.tgz
+    version: 0.7.1
+  - annotations:
+      artifacthub.io/images: |
+        - name: chronicle
+          image: ghcr.io/posit-dev/chronicle:1.10.0
+          platforms:
+            - linux/amd64
+      artifacthub.io/license: MIT
+      artifacthub.io/links: |
+        - name: Chronicle Documentation
+          url: https://docs.posit.co/chronicle
+        - name: Posit Helm Documentation
+          url: https://docs.posit.co/helm
+        - name: Docker Images
+          url: https://github.com/rstudio/rstudio-docker-products
+        - name: Posit Community
+          url: https://forum.posit.co/c/posit-professional-hosted/5
+        - name: About Posit Team
+          url: https://posit.co/products/enterprise/team/
+      artifacthub.io/recommendations: |
+        - url: https://artifacthub.io/packages/helm/rstudio/rstudio-connect
+        - url: https://artifacthub.io/packages/helm/rstudio/rstudio-workbench
+    apiVersion: v2
+    appVersion: 1.10.0
     created: "2026-12-10T19:15:06.351435441Z"
     description: Official Helm chart for Posit Chronicle Server
     digest: 0e0b3aed66f4b6baaa90f67a5e825234cac3fd3b55e65343b419c56cae3eb2de
@@ -937,6 +984,61 @@ entries:
     - https://github.com/rstudio/helm/releases/download/prepull-daemonset-0.0.2/prepull-daemonset-0.0.2.tgz
     version: 0.0.2
   rstudio-connect:
+  - annotations:
+      artifacthub.io/images: |
+        - name: connect
+          image: posit/connect:2026.11.1-ubuntu-24.04
+        - name: connect-content-init
+          image: posit/connect-content-init:2026.11.1
+      artifacthub.io/license: MIT
+      artifacthub.io/links: |
+        - name: About Connect
+          url: https://posit.co/products/enterprise/connect/
+        - name: Connect Documentation
+          url: https://docs.posit.co/connect/
+        - name: Posit Helm Documentation
+          url: https://docs.posit.co/helm
+        - name: Container Images
+          url: https://github.com/posit-dev/images-connect
+        - name: Posit Community Forum
+          url: https://forum.posit.co/c/posit-professional-hosted
+        - name: GitHub Discussions
+          url: https://github.com/posit-dev/images/discussions
+        - name: About Posit Team
+          url: https://posit.co/products/enterprise/team/
+      artifacthub.io/recommendations: |
+        - url: https://artifacthub.io/packages/helm/rstudio/rstudio-workbench
+        - url: https://artifacthub.io/packages/helm/rstudio/rstudio-pm
+    apiVersion: v2
+    appVersion: 2026.11.1
+    created: "2026-12-11T18:29:44.4457791Z"
+    dependencies:
+    - name: rstudio-library
+      repository: https://helm.rstudio.com
+      version: 0.1.36
+    description: Official Helm chart for Posit Connect
+    digest: b8d2b7ce95d69d0856972f2d3845a1b2c544b73a076ee5cc93fede8dd89e3dca
+    home: https://posit.co
+    icon: https://raw.githubusercontent.com/rstudio/helm/main/images/posit-icon-fullcolor.svg
+    keywords:
+    - data science
+    - machine learning
+    - r
+    - rstats
+    - python
+    - deploy
+    - rstudio
+    - posit
+    maintainers:
+    - email: docker@posit.co
+      name: sol-eng
+      url: https://github.com/sol-eng
+    name: rstudio-connect
+    sources:
+    - https://github.com/rstudio/helm
+    urls:
+    - https://github.com/rstudio/helm/releases/download/rstudio-connect-0.22.0/rstudio-connect-0.22.0.tgz
+    version: 0.22.0
   - annotations:
       artifacthub.io/images: |
         - name: connect
@@ -11118,6 +11220,63 @@ entries:
         - url: https://artifacthub.io/packages/helm/rstudio/rstudio-workbench
     apiVersion: v2
     appVersion: 2026.11.2
+    created: "2026-12-11T18:29:44.69081181Z"
+    dependencies:
+    - name: rstudio-library
+      repository: https://helm.rstudio.com
+      version: 0.1.31
+    description: Official Helm chart for Posit Package Manager
+    digest: 76a722310ed41caa3385548a7dace5000d88d779c1d13b99f3ee8eea077b2259
+    home: https://posit.co
+    icon: https://raw.githubusercontent.com/rstudio/helm/main/images/posit-icon-fullcolor.svg
+    keywords:
+    - data science
+    - machine learning
+    - r
+    - rstats
+    - python
+    - package
+    - cran
+    - pypi
+    - pip
+    - bioconductor
+    - rstudio
+    - posit
+    maintainers:
+    - email: docker@posit.co
+      name: sol-eng
+      url: https://github.com/sol-eng
+    name: rstudio-pm
+    sources:
+    - https://github.com/rstudio/helm
+    urls:
+    - https://github.com/rstudio/helm/releases/download/rstudio-pm-0.21.0/rstudio-pm-0.21.0.tgz
+    version: 0.21.0
+  - annotations:
+      artifacthub.io/images: |
+        - name: package-manager
+          image: posit/package-manager:2026.11.2-ubuntu-24.04
+      artifacthub.io/license: MIT
+      artifacthub.io/links: |
+        - name: About Package Manager
+          url: https://posit.co/products/enterprise/package-manager/
+        - name: Package Manager Documentation
+          url: https://docs.posit.co/rspm/
+        - name: Posit Helm Documentation
+          url: https://docs.posit.co/helm
+        - name: Container Images
+          url: https://github.com/posit-dev/images-package-manager
+        - name: Posit Community Forum
+          url: https://forum.posit.co/c/posit-professional-hosted
+        - name: GitHub Discussions
+          url: https://github.com/posit-dev/images/discussions
+        - name: About Posit Team
+          url: https://posit.co/products/enterprise/team/
+      artifacthub.io/recommendations: |
+        - url: https://artifacthub.io/packages/helm/rstudio/rstudio-connect
+        - url: https://artifacthub.io/packages/helm/rstudio/rstudio-workbench
+    apiVersion: v2
+    appVersion: 2026.11.2
     created: "2026-12-08T17:17:59.618523398Z"
     dependencies:
     - name: rstudio-library
@@ -15920,6 +16079,64 @@ entries:
     - https://github.com/rstudio/helm/releases/download/rstudio-pm-0.2.0-rc01/rstudio-pm-0.2.0-rc01.tgz
     version: 0.2.0-rc01
   rstudio-workbench:
+  - annotations:
+      artifacthub.io/images: |
+        - name: workbench
+          image: posit/workbench:2026.11.1-ubuntu-24.04
+        - name: workbench-session-init
+          image: posit/workbench-session-init:2026.11.1-ubuntu-24.04
+      artifacthub.io/license: MIT
+      artifacthub.io/links: |
+        - name: About Workbench
+          url: https://posit.co/products/enterprise/workbench/
+        - name: Workbench Documentation
+          url: https://docs.posit.co/ide/server-pro/
+        - name: Posit Helm Documentation
+          url: https://docs.posit.co/helm
+        - name: Container Images
+          url: https://github.com/posit-dev/images-workbench
+        - name: Posit Community Forum
+          url: https://forum.posit.co/c/posit-professional-hosted
+        - name: GitHub Discussions
+          url: https://github.com/posit-dev/images/discussions
+        - name: About Posit Team
+          url: https://posit.co/products/enterprise/team/
+      artifacthub.io/recommendations: |
+        - url: https://artifacthub.io/packages/helm/rstudio/rstudio-connect
+        - url: https://artifacthub.io/packages/helm/rstudio/rstudio-pm
+    apiVersion: v2
+    appVersion: 2026.11.1
+    created: "2026-12-11T18:29:45.017614188Z"
+    dependencies:
+    - name: rstudio-library
+      repository: https://helm.rstudio.com
+      version: 0.1.39
+    description: Official Helm chart for Posit Workbench
+    digest: ba37cff5c70f1db6dbcf9ae409c2538ee28a8d029715ef33ca48436ef21a8be6
+    home: https://posit.co
+    icon: https://raw.githubusercontent.com/rstudio/helm/main/images/posit-icon-fullcolor.svg
+    keywords:
+    - data science
+    - machine learning
+    - r
+    - rstats
+    - python
+    - ide
+    - editor
+    - jupyter
+    - vscode
+    - rstudio
+    - posit
+    maintainers:
+    - email: docker@posit.co
+      name: sol-eng
+      url: https://github.com/sol-eng
+    name: rstudio-workbench
+    sources:
+    - https://github.com/rstudio/helm
+    urls:
+    - https://github.com/rstudio/helm/releases/download/rstudio-workbench-0.24.0/rstudio-workbench-0.24.0.tgz
+    version: 0.24.0
   - annotations:
       artifacthub.io/images: |
         - name: workbench
@@ -24107,4 +24324,4 @@ entries:
     urls:
     - https://github.com/rstudio/helm/releases/download/rstudio-workbench-0.4.0-rc09/rstudio-workbench-0.4.0-rc09.tgz
     version: 0.4.0-rc09
-generated: "2026-12-10T19:15:06.35214731Z"
+generated: "2026-12-11T18:29:45.018920925Z"
