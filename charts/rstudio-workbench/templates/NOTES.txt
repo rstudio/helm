@@ -60,6 +60,16 @@ WARNING: Chronicle is enabled, but OpenTelemetry log export is not. Chronicle is
   {{- end }}
 {{- end }}
 
+{{- /* Sending to a separate Chronicle server is the default, and nothing checks that the server is there. */ -}}
+{{- if include "rstudio-workbench.chronicle.remoteServer" . }}
+
+NOTE: Chronicle is enabled and sends what it collects to a separate Chronicle server at
+{{ .Values.chronicle.remoteServer.address | default (printf "http://posit-chronicle.%s.svc.cluster.local" .Release.Namespace) }}. It stores nothing in the Workbench pod.
+  - If no Chronicle server is reachable at that address, the data is not stored anywhere. Deploy the server with the
+    `posit-chronicle` chart, or set `chronicle.remoteServer.address` to the address of an existing one.
+  - Set `chronicle.remoteServer.enabled: false` to have the Chronicle in this pod store the data itself.
+{{- end }}
+
 {{- $profiles := default (dict) .Values.config.profiles }}
 {{- if and .Values.launcher.useTemplates .Values.launcher.enabled }}
   {{- $k8sProfiles := get $profiles "launcher.kubernetes.profiles.conf" }}

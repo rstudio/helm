@@ -3,7 +3,7 @@
 ## 0.24.0
 
 - BREAKING: when Chronicle is enabled (`chronicle-enabled` in `rserver.conf`), the chart now runs an agent that sends to a separate Chronicle server by default, instead of storing data in the Workbench pod. Set `chronicle.remoteServer.enabled: false` to keep storing it in the pod instead. See the [posit-chronicle chart README](https://github.com/rstudio/helm/tree/main/charts/posit-chronicle#connecting-the-products) for how to deploy the server and point Workbench at it. Sending to a server needs Workbench 2026.11 or later.
-- The install notes warn that Chronicle is not collecting certain data when Chronicle is enabled and OpenTelemetry log export (`otel-enabled` and `otel-logs-enabled` in `rserver.conf`) is not.
+- The install notes warn that Chronicle is not collecting certain data when Chronicle is enabled and OpenTelemetry log export (`otel-enabled` and `otel-logs-enabled` in `rserver.conf`) is not. They also say where Chronicle's data is stored.
 
 ## 0.23.1
 

@@ -3,7 +3,7 @@
 ## 0.22.0
 
 - BREAKING: when Chronicle is enabled (`config.Chronicle.Enabled`), the chart now runs an agent that sends to a separate Chronicle server by default, instead of storing data in the Connect pod. Set `chronicle.remoteServer.enabled: false` to keep storing it in the pod instead. See the [posit-chronicle chart README](https://github.com/rstudio/helm/tree/main/charts/posit-chronicle#connecting-the-products) for how to deploy the server and point Connect at it. Sending to a server needs Connect 2026.11 or later, and a pod running as root, which is the default. The chart also sets `Chronicle.LocalStorageEnabled` when no storage backend is configured, since Connect won't start without one.
-- The install notes warn that Chronicle is not collecting certain data when Chronicle is enabled and `config.OpenTelemetry.Enabled` is not.
+- The install notes warn that Chronicle is not collecting certain data when Chronicle is enabled and `config.OpenTelemetry.Enabled` is not. They also say where Chronicle's data is stored.
 
 ## 0.21.7
 

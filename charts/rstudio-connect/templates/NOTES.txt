@@ -46,6 +46,16 @@ WARNING: Chronicle is enabled, but OpenTelemetry is not. Chronicle is not collec
   - Set `config.OpenTelemetry.Enabled: true` to collect them.
 {{- end }}
 
+{{- /* Sending to a separate Chronicle server is the default, and nothing checks that the server is there. */ -}}
+{{- if include "rstudio-connect.chronicle.remoteServer" . }}
+
+NOTE: Chronicle is enabled and sends what it collects to a separate Chronicle server at
+{{ dig "Server" "Address" "" (include "rstudio-connect.chronicle.localConfig" . | fromYaml) }}. It stores nothing in the Connect pod.
+  - If no Chronicle server is reachable at that address, the data is not stored anywhere. Deploy the server with the
+    `posit-chronicle` chart, or set `chronicle.remoteServer.address` to the address of an existing one.
+  - Set `chronicle.remoteServer.enabled: false` to have the Chronicle in this pod store the data itself.
+{{- end }}
+
 {{- if and .Values.launcher.enabled .Values.backends.kubernetes.enabled }}
   {{- fail "\n\n`launcher.enabled` and `backends.kubernetes.enabled` cannot both be true"}}
 {{- end }}

@@ -37,6 +37,16 @@ NOTE: `pod.serviceAccountName` is deprecated and will be removed in the future.
 Please use `serviceAccount.name` instead.
 {{- end }}
 
+{{- /* Sending to a separate Chronicle server is the default, and nothing checks that the server is there. */ -}}
+{{- if include "rstudio-pm.chronicle.remoteServer" . }}
+
+NOTE: Chronicle is enabled and sends what it collects to a separate Chronicle server at
+{{ dig "Server" "Address" "" (include "rstudio-pm.chronicle.localConfig" . | fromYaml) }}. It stores nothing in the Package Manager pod.
+  - If no Chronicle server is reachable at that address, the data is not stored anywhere. Deploy the server with the
+    `posit-chronicle` chart, or set `chronicle.remoteServer.address` to the address of an existing one.
+  - Set `chronicle.remoteServer.enabled: false` to have the Chronicle in this pod store the data itself.
+{{- end }}
+
 {{- if .Values.image.tagPrefix }}
   {{- fail "\n\n`image.tagPrefix` has been removed. Use `image.os` instead (e.g. `ubuntu-24.04`). The image tag format is now `{version}-{os}`." }}
 {{- end }}
