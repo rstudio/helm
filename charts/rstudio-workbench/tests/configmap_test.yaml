@@ -469,3 +469,44 @@ tests:
       - matchRegex:
           path: data["job.tpl"]
           pattern: 'workingDir: \{\{ toYaml \.Job\.workingDirectory \| indent 10 \| trimPrefix \(repeat 10 " "\) \}\}'
+
+  - it: should render initContainerResources on launcher init containers in the default job.tpl
+    template: configmap-general.yaml
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-rstudio-workbench-templates
+    asserts:
+      - matchRegex:
+          path: data["job.tpl"]
+          pattern: 'with \$templateData\.pod\.initContainerResources'
+
+  - it: should pass launcher.templateValues.pod.initContainerResources to the template data
+    template: configmap-general.yaml
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-rstudio-workbench-templates
+    set:
+      launcher:
+        templateValues:
+          pod:
+            initContainerResources:
+              requests:
+                cpu: 50m
+                memory: 64Mi
+              limits:
+                cpu: 200m
+                memory: 128Mi
+    asserts:
+      - matchRegex:
+          path: data["rstudio-library-templates-data.tpl"]
+          pattern: '"initContainerResources":\{"limits":\{"cpu":"200m","memory":"128Mi"\},"requests":\{"cpu":"50m","memory":"64Mi"\}\}'
+
+  - it: should not set initContainerResources by default
+    template: configmap-general.yaml
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-rstudio-workbench-templates
+    asserts:
+      - matchRegex:
+          path: data["rstudio-library-templates-data.tpl"]
+          pattern: '"initContainerResources":\{\}'

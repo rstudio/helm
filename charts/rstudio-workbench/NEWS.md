@@ -7,6 +7,11 @@
 
 ## 0.23.1
 
+- Added `launcher.templateValues.pod.initContainerResources`. The session job template (`files/job.tpl`) now sets
+  `resources` (requests and limits) on the init containers the launcher adds to session pods (e.g. `session-init`,
+  `positron-init`). This is needed in namespaces whose ResourceQuota or admission policy requires every container,
+  including init containers, to declare requests/limits. Leaving it empty (the default) keeps the previous behavior
+  of setting no resources on these init containers ([#1066](https://github.com/rstudio/helm/issues/1066)).
 - Add `deployment.labels` to add labels to the Workbench Deployment. The default is empty, so rendered output does not change.
   Changing it does not restart pods. See the new Labels section in the README for labelling pods and launched jobs.
 
