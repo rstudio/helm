@@ -52,3 +52,16 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: ".*Bucket must be specified when S3 storage is enabled.*"
+  - it: should fail if the server ID is not a UUID
+    set:
+      serverId: not-a-uuid
+    asserts:
+      - failedTemplate:
+          errorPattern: "(?i).*serverId.*does not match pattern.*"
+  - it: should fail if a server ID is given to more than one replica
+    set:
+      serverId: 0d4b7a52-6c1e-4f0a-9b3e-2f8c5a1d7e64
+      replicas: 2
+    asserts:
+      - failedTemplate:
+          errorPattern: ".*serverId gives every replica the same server ID.*"

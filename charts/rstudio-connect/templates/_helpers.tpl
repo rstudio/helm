@@ -65,9 +65,38 @@ app.kubernetes.io/instance: {{ .Release.Name }}
     - set launcher parameters if applicable
     - set backends.kubernetes parameters if applicable
 */}}
+{{- /*
+  Whether Chronicle is enabled and sends to a separate Chronicle server. Renders "true" or nothing.
+*/ -}}
+{{- define "rstudio-connect.chronicle.remoteServer" -}}
+  {{- $enabled := dig "Chronicle" "Enabled" false .Values.config | toString | lower }}
+  {{- if and (has $enabled (list "true" "1" "yes" "on")) .Values.chronicle.remoteServer.enabled }}true{{- end }}
+{{- end -}}
+
+{{- /*
+  The contents of chronicle-local.gcfg, as YAML: chronicle.localConfig, over the settings that send to a separate
+  Chronicle server when that applies. Renders "{}" when there is nothing to write.
+*/ -}}
+{{- define "rstudio-connect.chronicle.localConfig" -}}
+  {{- $localConfig := deepCopy (.Values.chronicle.localConfig | default dict) }}
+  {{- if include "rstudio-connect.chronicle.remoteServer" . }}
+    {{- $address := .Values.chronicle.remoteServer.address | default (printf "http://posit-chronicle.%s.svc.cluster.local" .Release.Namespace) }}
+    {{- $localConfig = mergeOverwrite (dict "Server" (dict "Enabled" false "Address" $address)) $localConfig }}
+  {{- end }}
+  {{- toYaml $localConfig }}
+{{- end -}}
+
 {{- define "rstudio-connect.config" -}}
   {{- $configCopy := deepCopy .Values.config }}
   {{- $defaultConfig := dict }}
+  {{- /* Connect does not start with Chronicle enabled and no storage backend, although a Chronicle that sends to a
+         separate server stores nothing. */}}
+  {{- if include "rstudio-connect.chronicle.remoteServer" . }}
+    {{- $chronicle := index .Values.config "Chronicle" }}
+    {{- if not (or (hasKey $chronicle "LocalStorageEnabled") (hasKey $chronicle "S3StorageEnabled")) }}
+      {{- $defaultConfig = merge $defaultConfig (dict "Chronicle" (dict "LocalStorageEnabled" true)) }}
+    {{- end }}
+  {{- end }}
   {{- /* default launcher configuration */}}
   {{- if .Values.launcher.enabled }}
     {{- $namespace := default $.Release.Namespace .Values.launcher.namespace }}

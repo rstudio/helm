@@ -1,0 +1,12 @@
+serverId: "0d4b7a52-6c1e-4f0a-9b3e-2f8c5a1d7e64"
+
+persistence:
+  enabled: false
+
+config:
+  LocalStorage:
+    Enabled: false
+  S3Storage:
+    Enabled: true
+    Bucket: "posit-chronicle-dev"
+    Region: "us-east-1"

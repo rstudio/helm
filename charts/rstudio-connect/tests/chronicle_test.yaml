@@ -85,7 +85,7 @@ tests:
           runAsNonRoot: true
     asserts:
       - failedTemplate:
-          errorMessage: "chronicle.localConfig requires the Connect pod to run as root: the chronicle-config init container chowns /etc/rstudio-connect/chronicle for posit-chronicle. Remove pod.securityContext.runAsNonRoot / a non-zero pod.securityContext.runAsUser, or unset chronicle.localConfig."
+          errorMessage: "Writing chronicle-local.gcfg requires the Connect pod to run as root: the chronicle-config init container chowns /etc/rstudio-connect/chronicle for posit-chronicle. Remove pod.securityContext.runAsNonRoot / a non-zero pod.securityContext.runAsUser, or unset chronicle.localConfig and set chronicle.remoteServer.enabled=false, which has the Chronicle in this pod store the data itself."
 
   - it: should fail when chronicle.localConfig is set and the pod runs as a non-zero uid
     template: deployment.yaml
@@ -99,7 +99,7 @@ tests:
           runAsUser: 1000
     asserts:
       - failedTemplate:
-          errorMessage: "chronicle.localConfig requires the Connect pod to run as root: the chronicle-config init container chowns /etc/rstudio-connect/chronicle for posit-chronicle. Remove pod.securityContext.runAsNonRoot / a non-zero pod.securityContext.runAsUser, or unset chronicle.localConfig."
+          errorMessage: "Writing chronicle-local.gcfg requires the Connect pod to run as root: the chronicle-config init container chowns /etc/rstudio-connect/chronicle for posit-chronicle. Remove pod.securityContext.runAsNonRoot / a non-zero pod.securityContext.runAsUser, or unset chronicle.localConfig and set chronicle.remoteServer.enabled=false, which has the Chronicle in this pod store the data itself."
 
   # The connect container's own securityContext has no bearing on what UID the
   # chronicle-config init container runs as (it inherits pod.securityContext, not this), so it
@@ -131,3 +131,111 @@ tests:
     asserts:
       - exists:
           path: 'spec.template.spec.initContainers[?(@.name=="chronicle-config")]'
+
+  - it: should send to the posit-chronicle server in the release namespace when Chronicle is enabled
+    template: configmap.yaml
+    documentIndex: 0
+    release:
+      namespace: posit
+    set:
+      config:
+        Chronicle:
+          Enabled: true
+    asserts:
+      - matchRegex:
+          path: 'data["chronicle-local.gcfg"]'
+          pattern: '\[Server\]\nAddress=http://posit-chronicle\.posit\.svc\.cluster\.local\nEnabled=false'
+      # Connect does not start with Chronicle enabled and no storage backend.
+      - matchRegex:
+          path: 'data["rstudio-connect.gcfg"]'
+          pattern: 'LocalStorageEnabled = true'
+
+  - it: should stage the remote server settings when Chronicle is enabled
+    template: deployment.yaml
+    set:
+      config:
+        Chronicle:
+          Enabled: true
+    asserts:
+      - exists:
+          path: 'spec.template.spec.initContainers[?(@.name=="chronicle-config")]'
+
+  - it: should use chronicle.remoteServer.address when it is set
+    template: configmap.yaml
+    documentIndex: 0
+    set:
+      config:
+        Chronicle:
+          Enabled: true
+      chronicle:
+        remoteServer:
+          address: https://chronicle.example.com:8443
+    asserts:
+      - matchRegex:
+          path: 'data["chronicle-local.gcfg"]'
+          pattern: 'Address=https://chronicle\.example\.com:8443'
+
+  - it: should leave Chronicle storing in the pod when chronicle.remoteServer.enabled is false
+    template: configmap.yaml
+    documentIndex: 0
+    set:
+      config:
+        Chronicle:
+          Enabled: true
+          S3StorageEnabled: true
+      chronicle:
+        remoteServer:
+          enabled: false
+    asserts:
+      - notExists:
+          path: 'data["chronicle-local.gcfg"]'
+      - notMatchRegex:
+          path: 'data["rstudio-connect.gcfg"]'
+          pattern: 'LocalStorageEnabled'
+
+  - it: should not default a storage backend when one is configured
+    template: configmap.yaml
+    documentIndex: 0
+    set:
+      config:
+        Chronicle:
+          Enabled: true
+          S3StorageEnabled: true
+    asserts:
+      - notMatchRegex:
+          path: 'data["rstudio-connect.gcfg"]'
+          pattern: 'LocalStorageEnabled'
+
+  - it: should let chronicle.localConfig override the remote server settings
+    template: configmap.yaml
+    documentIndex: 0
+    set:
+      config:
+        Chronicle:
+          Enabled: true
+      chronicle:
+        localConfig:
+          Server:
+            Address: http://other.example.com
+          Logging:
+            Output: STDOUT
+    asserts:
+      - matchRegex:
+          path: 'data["chronicle-local.gcfg"]'
+          pattern: 'Address=http://other\.example\.com\nEnabled=false'
+      - matchRegex:
+          path: 'data["chronicle-local.gcfg"]'
+          pattern: 'Output=STDOUT'
+
+  - it: should fail when Chronicle is enabled on a pod that does not run as root
+    template: deployment.yaml
+    set:
+      config:
+        Chronicle:
+          Enabled: true
+      pod:
+        securityContext:
+          runAsNonRoot: true
+    asserts:
+      - failedTemplate:
+          errorMessage: "Writing chronicle-local.gcfg requires the Connect pod to run as root: the chronicle-config init container chowns /etc/rstudio-connect/chronicle for posit-chronicle. Remove pod.securityContext.runAsNonRoot / a non-zero pod.securityContext.runAsUser, or unset chronicle.localConfig and set chronicle.remoteServer.enabled=false, which has the Chronicle in this pod store the data itself."

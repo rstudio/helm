@@ -98,11 +98,15 @@ Generate annotations for various resources
 {{- end }}
 
 {{/*
-Directory for the server ID, which names this server's partition of the data. It is kept on the data volume when
-persistence is enabled, so that the server keeps its ID across restarts.
+Directory for the server ID, which names this server's partition of the data. The server reads the ID from a file
+named server-id in this directory, and writes that file only when it is missing, so the directory can be read-only
+when the file is supplied. With `serverId` set, the directory is a read-only mount of the ID from the ConfigMap.
+Otherwise it is the data volume when persistence is enabled, so that the server keeps its ID across restarts.
 */}}
 {{- define "posit-chronicle.stateDir" -}}
-{{- if .Values.persistence.enabled }}
+{{- if .Values.serverId }}
+{{- "/var/lib/posit-chronicle" }}
+{{- else if .Values.persistence.enabled }}
 {{- .Values.config.LocalStorage.Path }}
 {{- else }}
 {{- "/var/lib/posit-chronicle" }}

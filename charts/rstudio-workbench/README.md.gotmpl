@@ -650,9 +650,56 @@ config:
       metrics-enabled: 1
 ```
 
+### Sending to a Chronicle server
+
+By default, an enabled Chronicle runs as an agent: it collects Workbench's data and sends it to a separate Chronicle
+server, which stores it. Deploy that server with the [posit-chronicle](https://github.com/rstudio/helm/tree/main/charts/posit-chronicle) chart. One server takes the data from every
+product, so the product pods need no access to the storage.
+
+Workbench requires `metrics-enabled: 1` to start Chronicle. To include login and session events, enable OpenTelemetry
+log export and point it at the agent in the same pod. Log export requires the Monitoring license feature.
+
+::: {.callout-warning}
+Without OpenTelemetry log export, Chronicle is not collecting certain data: Workbench's events are missing from what it
+stores, and what is not collected is lost. The chart leaves log export off by default, and warns in its install notes
+when Chronicle is enabled without it.
+:::
+
+```yaml
+config:
+  server:
+    rserver.conf:
+      chronicle-enabled: 1
+      metrics-enabled: 1
+      otel-enabled: 1
+      otel-logs-enabled: 1
+      otel-logs-endpoint: http://127.0.0.1:5959/v1/logs
+```
+
+The chart sends to `http://posit-chronicle.<namespace>.svc.cluster.local`. That is the server's Service when the
+`posit-chronicle` chart is installed as a release named `posit-chronicle` in the same namespace as Workbench. For a
+server with another name or in another namespace, set its address:
+
+```yaml
+chronicle:
+  remoteServer:
+    address: http://my-release-posit-chronicle.other-namespace.svc.cluster.local
+```
+
+This needs Workbench 2026.11 or later.
+
+To have the Chronicle in the Workbench pod store the data itself, set `chronicle.remoteServer.enabled: false`, and
+see the next section for where the data goes:
+
+```yaml
+chronicle:
+  remoteServer:
+    enabled: false
+```
+
 ### Chronicle storage
 
-By default, Chronicle writes its data under Workbench's shared-storage path
+With `chronicle.remoteServer.enabled: false`, Chronicle writes its data under Workbench's shared-storage path
 (`<server-shared-storage-path>/chronicle`, which defaults to `/var/lib/rstudio-server/shared-storage/chronicle`).
 To persist that data across pod restarts, back it with a PersistentVolumeClaim using `sharedStorage`, which this
 chart mounts at `/var/lib/rstudio-server` by default:
@@ -714,6 +761,8 @@ config:
       metrics-enabled: 1
 
 chronicle:
+  remoteServer:
+    enabled: false
   localConfig:
     LocalStorage:
       Enabled: false

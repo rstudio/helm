@@ -128,7 +128,7 @@ spec:
           - name: rstudio-pm-config
             mountPath: "/etc/rstudio-pm/rstudio-pm.gcfg"
             subPath: "rstudio-pm.gcfg"
-          {{- if .Values.chronicle.localConfig }}
+          {{- if include "rstudio-pm.chronicle.localConfig" . | fromYaml }}
           {{- /* A single-file mount, so the rest of Chronicle's config dir stays the image's own
                  writable directory: Package Manager writes its generated config there and
                  Chronicle creates its lock file and socket in it. */}}
@@ -194,7 +194,7 @@ spec:
           items:
           - key: rstudio-pm.gcfg
             path: "rstudio-pm.gcfg"
-          {{- if .Values.chronicle.localConfig }}
+          {{- if include "rstudio-pm.chronicle.localConfig" . | fromYaml }}
           - key: chronicle-local.gcfg
             path: "chronicle-local.gcfg"
           {{- end }}

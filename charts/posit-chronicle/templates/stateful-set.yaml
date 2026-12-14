@@ -77,7 +77,12 @@ spec:
         {{- if .Values.persistence.enabled }}
         - name: {{ include "posit-chronicle.fullname" . }}
           mountPath: {{ .Values.config.LocalStorage.Path }}
-        {{- else }}
+        {{- end }}
+        {{- if .Values.serverId }}
+        - name: state
+          mountPath: {{ include "posit-chronicle.stateDir" . }}
+          readOnly: true
+        {{- else if not .Values.persistence.enabled }}
         - name: state
           mountPath: {{ include "posit-chronicle.stateDir" . }}
         {{- end }}
@@ -101,7 +106,14 @@ spec:
       {{- end }}
       terminationGracePeriodSeconds: {{ .Values.pod.terminationGracePeriodSeconds }}
       volumes:
-      {{- if not .Values.persistence.enabled }}
+      {{- if .Values.serverId }}
+      - name: state
+        configMap:
+          name: {{ include "posit-chronicle.fullname" . }}
+          items:
+            - key: server-id
+              path: server-id
+      {{- else if not .Values.persistence.enabled }}
       - name: state
         emptyDir: {}
       {{- end }}

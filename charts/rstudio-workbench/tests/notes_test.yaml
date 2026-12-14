@@ -152,3 +152,91 @@ tests:
       - failedTemplate:
           errorPattern: "`profiles` has `job-json-overrides` defined"
 
+  - it: should warn about data loss when Chronicle is enabled without OpenTelemetry logs
+    set:
+      config:
+        server:
+          rserver.conf:
+            chronicle-enabled: 1
+            metrics-enabled: 1
+    asserts:
+      - matchRegexRaw:
+          pattern: "WARNING: Chronicle is enabled, but OpenTelemetry log export is not. Chronicle is not collecting certain data."
+      - matchRegexRaw:
+          pattern: "otel-logs-endpoint: http://127.0.0.1:5959/v1/logs"
+
+  - it: should warn when OpenTelemetry is enabled without log export
+    set:
+      config:
+        server:
+          rserver.conf:
+            chronicle-enabled: 1
+            metrics-enabled: 1
+            otel-enabled: 1
+    asserts:
+      - matchRegexRaw:
+          pattern: "Chronicle is not collecting certain data"
+
+  - it: should not warn when Chronicle is enabled with OpenTelemetry log export
+    set:
+      config:
+        server:
+          rserver.conf:
+            chronicle-enabled: 1
+            metrics-enabled: 1
+            otel-enabled: 1
+            otel-logs-enabled: 1
+            otel-logs-endpoint: http://127.0.0.1:5959/v1/logs
+    asserts:
+      - notMatchRegexRaw:
+          pattern: "Chronicle is not collecting certain data"
+
+  - it: should not warn about Chronicle when it is not enabled
+    asserts:
+      - notMatchRegexRaw:
+          pattern: "Chronicle is not collecting certain data"
+
+  - it: should say where Chronicle sends its data when it sends to a remote server
+    release:
+      namespace: posit
+    set:
+      config:
+        server:
+          rserver.conf:
+            chronicle-enabled: 1
+    asserts:
+      - matchRegexRaw:
+          pattern: "sends what it collects to a separate Chronicle server at\\nhttp://posit-chronicle\\.posit\\.svc\\.cluster\\.local\\."
+      - matchRegexRaw:
+          pattern: "chronicle.remoteServer.enabled: false"
+
+  - it: should show chronicle.remoteServer.address in the remote server note
+    set:
+      config:
+        server:
+          rserver.conf:
+            chronicle-enabled: 1
+      chronicle:
+        remoteServer:
+          address: https://chronicle.example.com:8443
+    asserts:
+      - matchRegexRaw:
+          pattern: "Chronicle server at\\nhttps://chronicle\\.example\\.com:8443\\."
+
+  - it: should not show the remote server note when chronicle.remoteServer.enabled is false
+    set:
+      config:
+        server:
+          rserver.conf:
+            chronicle-enabled: 1
+      chronicle:
+        remoteServer:
+          enabled: false
+    asserts:
+      - notMatchRegexRaw:
+          pattern: "separate Chronicle server"
+
+  - it: should not show the remote server note when Chronicle is not enabled
+    asserts:
+      - notMatchRegexRaw:
+          pattern: "separate Chronicle server"

@@ -51,6 +51,31 @@ app.kubernetes.io/name: {{ include "rstudio-pm.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 
+{{- /*
+  Whether Chronicle is enabled and sends to a separate Chronicle server. Renders "true" or nothing.
+*/ -}}
+{{- define "rstudio-pm.chronicle.remoteServer" -}}
+  {{- $enabled := dig "Chronicle" "Enabled" false .Values.config | toString | lower }}
+  {{- if and (has $enabled (list "true" "1" "yes" "on")) .Values.chronicle.remoteServer.enabled }}true{{- end }}
+{{- end -}}
+
+{{- /*
+  The contents of chronicle-local.gcfg, as YAML: chronicle.localConfig, over the settings that send to a separate
+  Chronicle server when that applies. Renders "{}" when there is nothing to write.
+
+  Only [Server] is needed to stop the pod storing data. Package Manager still writes [LocalStorage], and [S3Storage]
+  when S3 is configured, to the config it generates, but Chronicle opens its stores only when it runs its server, so
+  with Server.Enabled=false it reads neither section.
+*/ -}}
+{{- define "rstudio-pm.chronicle.localConfig" -}}
+  {{- $localConfig := deepCopy (.Values.chronicle.localConfig | default dict) }}
+  {{- if include "rstudio-pm.chronicle.remoteServer" . }}
+    {{- $address := .Values.chronicle.remoteServer.address | default (printf "http://posit-chronicle.%s.svc.cluster.local" .Release.Namespace) }}
+    {{- $localConfig = mergeOverwrite (dict "Server" (dict "Enabled" false "Address" $address)) $localConfig }}
+  {{- end }}
+  {{- toYaml $localConfig }}
+{{- end -}}
+
 {{- define "rstudio-pm.config" -}}
 {{/* generate the configuration, setting remote licensing if applicable */}}
 {{- $overrideDict := .Values.config | deepCopy }}

@@ -1,0 +1,5 @@
+serverId: "0d4b7a52-6c1e-4f0a-9b3e-2f8c5a1d7e64"
+
+persistence:
+  accessModes:
+    - ReadWriteOnce  # Including this for tests, since Kind clusters do not support ReadWriteMany by default.
