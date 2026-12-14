@@ -242,3 +242,31 @@ tests:
     asserts:
       - failedTemplate:
           errorMessage: "unknown gatewayApi path type \"Exat\": use Prefix, PathPrefix, Exact, or RegularExpression"
+  - it: should fail when a path entry has no path
+    template: httproute.yaml
+    set:
+      gatewayApi:
+        enabled: true
+        parentRefs:
+          - name: gw
+        hosts:
+          - host: example.com
+            paths:
+              - paths: /api
+    asserts:
+      - failedTemplate:
+          errorMessage: "gatewayApi.hosts[0].paths[0].path is required when a path entry is an object"
+  - it: should fail when a path entry is an object with an empty path
+    template: httproute.yaml
+    set:
+      gatewayApi:
+        enabled: true
+        parentRefs:
+          - name: gw
+        hosts:
+          - host: example.com
+            paths:
+              - path: ""
+    asserts:
+      - failedTemplate:
+          errorMessage: "gatewayApi.hosts[0].paths[0].path is required when a path entry is an object"

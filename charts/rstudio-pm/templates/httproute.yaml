@@ -12,6 +12,11 @@
 {{- range $i, $h := .Values.gatewayApi.hosts }}
 {{- if $h.paths }}
 {{- $host := required (printf "gatewayApi.hosts[%d].host is required when paths are set" $i) $h.host }}
+{{- range $j, $p := $h.paths }}
+{{- if not (kindIs "string" $p) }}
+{{- $_ := required (printf "gatewayApi.hosts[%d].paths[%d].path is required when a path entry is an object" $i $j) $p.path }}
+{{- end }}
+{{- end }}
 ---
 apiVersion: {{ $apiVersion }}
 kind: HTTPRoute
