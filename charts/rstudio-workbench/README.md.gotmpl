@@ -869,12 +869,15 @@ gatewayApi:
       namespace: projectcontour
       kind: Gateway
       group: gateway.networking.k8s.io
+      sectionName: https # the name of your Gateway's HTTPS listener
   hosts:
     - host: workbench.example.com
       paths:
         - path: /
           pathType: Prefix
 ```
+
+Set `sectionName` to the name of the TLS listener on your `Gateway`. If you omit it, the route attaches to every listener that matches, which can include a plain HTTP listener.
 
 Path entries use the same shape as `ingress.hosts` paths: a string or an object with `path` and optional `pathType` (`Prefix`, `Exact`, or `RegularExpression`). The chart does not accept the Ingress `pathType` `ImplementationSpecific`, because Gateway API has no equivalent. If you copy values from `ingress.hosts`, change that `pathType` to `Prefix` or `Exact`, or the render fails. Each `gatewayApi.hosts` entry becomes one `HTTPRoute`. The backend uses `service.port`, which must be numeric for the Gateway API `backendRef`.
 
