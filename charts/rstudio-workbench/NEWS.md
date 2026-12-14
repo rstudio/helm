@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.24.1
+
+- Add optional Gateway API support: the chart creates `HTTPRoute` resources from the `gatewayApi` values. It is off by default and independent of `ingress`.
+- Fail the render if `gatewayApi.enabled` is true, `gatewayApi.hosts` is set, and `gatewayApi.parentRefs` is empty.
+- Add Gateway API example values for each product, and kgateway policies for Posit products, under `examples/<product>/ingress/`.
+- Update the `rstudio-library` dependency to 0.1.40.
+
 ## 0.24.0
 
 - BREAKING: when Chronicle is enabled (`chronicle-enabled` in `rserver.conf`), the chart now runs an agent that sends to a separate Chronicle server by default, instead of storing data in the Workbench pod. Set `chronicle.remoteServer.enabled: false` to keep storing it in the pod instead. See the [posit-chronicle chart README](https://github.com/rstudio/helm/tree/main/charts/posit-chronicle#connecting-the-products) for how to deploy the server and point Workbench at it. Sending to a server needs Workbench 2026.11 or later.

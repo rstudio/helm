@@ -1,0 +1,21 @@
+# Merge this fragment into the values for your Posit Workbench release.
+# Requires an existing Gateway. The route works with any Gateway API implementation.
+# The controller settings that the product needs are documented for kgateway and GKE only.
+# With KGateway, apply the policies on the "kgateway policies for Posit products" example page so that WebSockets,
+# long sessions, and session affinity work. Those policies assume the release name
+# posit-workbench in the namespace rstudio-workbench. Edit them if yours differ.
+# Attach the route to the HTTPS listener only, so the product is not served over plain HTTP.
+# The sectionName value must match the HTTPS listener name on your Gateway.
+# The Gateway owner adds a redirect from the HTTP listener (see the Gateway API example page).
+gatewayApi:
+  enabled: true
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: posit-shared  # TODO: Fill in the name of your shared Gateway.
+      namespace: gateway-system  # TODO: Fill in the namespace of your shared Gateway.
+      sectionName: https
+  hosts:
+    - host: workbench.example.com  # TODO: Fill in your hostname.
+      paths:
+        - /

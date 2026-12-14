@@ -1,0 +1,33 @@
+---
+category: "Ingress"
+---
+
+# Configuring kgateway policies for Posit products
+
+[kgateway](https://kgateway.dev) (Envoy) needs policies that the Gateway API does not cover so that Posit products work behind it.
+Use this page together with the Gateway API example for each product: [Workbench](gateway-api.qmd), [Connect](../../connect/ingress/gateway-api.qmd), and [Package Manager](../../package-manager/ingress/gateway-api.qmd).
+
+Each policy assumes the release names `posit-workbench`, `posit-connect`, and `posit-pm`, in the namespaces `rstudio-workbench`, `rstudio-connect`, and `rstudio-pm`. The Gateway is named `posit-shared` in the namespace `gateway-system`. Edit the names and namespaces to match your cluster.
+
+These policies were tested on kgateway v2.2.4. `ListenerPolicy` needs kgateway v2.2.0 or later, and `BackendConfigPolicy` needs v2.1 or later. The same `ListenerPolicy` manifest works on v2.2 through v2.5. kgateway v2.5 removed `HTTPListenerPolicy`, so do not use it.
+
+## WebSocket upgrades
+
+kgateway rejects WebSocket upgrades with a 403 by default. Workbench and Connect sessions need them. Apply one `ListenerPolicy` to the `Gateway`.
+
+```{.yaml include="kgateway-listenerpolicy.yaml"}
+```
+
+## Timeouts and request buffering
+
+Envoy defaults cut off long sessions and large transfers. Apply one `TrafficPolicy` to the `HTTPRoute` of each product. The chart creates one `HTTPRoute` for each `gatewayApi.hosts` entry that has paths, so if you list more than one host, apply a policy to each route. Copy the route names from `kubectl get httproute`. If you buffer request bodies at the Gateway level, `buffer.disable` turns that buffering off for these routes. Without a Gateway-level buffer policy, it changes nothing.
+
+```{.yaml include="kgateway-trafficpolicy.yaml"}
+```
+
+## Session affinity
+
+Workbench and Connect keep user state on the serving pod. Apply a `BackendConfigPolicy` to each `Service` when you run more than one replica.
+
+```{.yaml include="kgateway-backendconfigpolicy.yaml"}
+```

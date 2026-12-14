@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.21.1
+
+- Add optional Gateway API support: the chart creates `HTTPRoute` resources from the `gatewayApi` values. It is off by default and independent of `ingress`.
+- Fail the render if `gatewayApi.enabled` is true, `gatewayApi.hosts` is set, and `gatewayApi.parentRefs` is empty.
+- Add Gateway API example values for each product, and kgateway policies for Posit products, under `examples/<product>/ingress/`.
+- Update the `rstudio-library` dependency from 0.1.31 to 0.1.40.
+- Library 0.1.39 changed how `rstudio-library.config.ini` renders a list inside a section. It now renders `key=a,b` instead of the Go syntax `key=[a b]`. If you set a list under `chronicle.localConfig`, the `chronicle-local.gcfg` file changes, the `checksum/config` annotation changes, and the pods restart on upgrade. The new output is the valid ini form.
+
 ## 0.21.0
 
 - BREAKING: when Chronicle is enabled (`config.Chronicle.Enabled`), the chart now runs an agent that sends to a separate Chronicle server by default, instead of storing data in the Package Manager pod. Set `chronicle.remoteServer.enabled: false` to keep storing it in the pod instead. See the [posit-chronicle chart README](https://github.com/rstudio/helm/tree/main/charts/posit-chronicle#connecting-the-products) for how to deploy the server and point Package Manager at it. Sending to a server needs Package Manager 2026.11 or later.

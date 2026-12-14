@@ -1,6 +1,6 @@
 dependencies:
 - name: rstudio-library
   repository: https://helm.rstudio.com
-  version: 0.1.36
-digest: sha256:cde061b0b7da43d7adbfcbc8d90e6d466d453dd707d8dad4f702fec6aeea103b
-generated: "2026-04-01T12:03:45.783681-05:00"
+  version: 0.1.40
+digest: sha256:76aa9990c47923a3f1a2948be028cd6058841efbb4824af7c4fed4e6025b325a
+generated: "2026-12-08T09:30:34.393067-08:00"
