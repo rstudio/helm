@@ -16,6 +16,7 @@ spec:
       type: HTTP
       httpHealthCheck:
         requestPath: /__ping__
+        portSpecification: USE_FIXED_PORT
         port: 3939
   targetRef:
     group: ""

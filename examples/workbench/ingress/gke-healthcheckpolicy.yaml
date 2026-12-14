@@ -16,6 +16,7 @@ spec:
       type: HTTP
       httpHealthCheck:
         requestPath: /health-check
+        portSpecification: USE_FIXED_PORT
         port: 8787
   targetRef:
     group: ""
