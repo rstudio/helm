@@ -21,6 +21,7 @@
 apiVersion: {{ $apiVersion }}
 kind: HTTPRoute
 metadata:
+  namespace: {{ $.Release.Namespace }}
   name: {{ include "rstudio-library.gateway.httpRouteName" (dict "fullName" $fullName "index" $n) }}
   labels:
     {{- include "rstudio-workbench.labels" $root | nindent 4 }}

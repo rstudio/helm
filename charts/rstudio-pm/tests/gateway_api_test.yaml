@@ -270,3 +270,20 @@ tests:
     asserts:
       - failedTemplate:
           errorMessage: "gatewayApi.hosts[0].paths[0].path is required when a path entry is an object"
+  - it: should create the HTTPRoute in the release namespace
+    template: httproute.yaml
+    release:
+      namespace: apps
+    set:
+      gatewayApi:
+        enabled: true
+        parentRefs:
+          - name: gw
+        hosts:
+          - host: example.com
+            paths:
+              - /
+    asserts:
+      - equal:
+          path: metadata.namespace
+          value: apps
