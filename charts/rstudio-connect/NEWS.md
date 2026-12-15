@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.22.2
+
+- Bump Connect version to 2026.12.0
+
 ## 0.22.1
 
 - Add optional Gateway API support: the chart creates `HTTPRoute` resources from the `gatewayApi` values. It is off by default and independent of `ingress`.
