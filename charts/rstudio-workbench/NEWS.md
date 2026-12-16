@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.24.2
+
+- Bump Workbench version to 2026.12.0
+
 ## 0.24.1
 
 - Add optional Gateway API support: the chart creates `HTTPRoute` resources from the `gatewayApi` values. It is off by default and independent of `ingress`.
