@@ -216,6 +216,41 @@ jobs:
           just setup
           just docs
 
+      # The app version appears in every Workbench snapshot, so the baselines
+      # are refreshed here. Otherwise the check-snapshots job in
+      # chart-test.yaml fails on the pull request this workflow opens. They are
+      # rendered with the Helm version that job uses, because the baselines
+      # only reproduce with that exact version.
+      - name: Read the Helm version pinned for CI
+        if: >-
+          steps.current.outputs.app-version != steps.app-version.outputs.value &&
+          inputs.product == 'workbench'
+        id: helm-version
+        run: |
+          VERSION=$(sed -n 's/^  HELM_VERSION: *//p' .github/workflows/chart-test.yaml)
+          if [ -z "$VERSION" ]; then
+            echo "::error::HELM_VERSION not found in .github/workflows/chart-test.yaml"
+            exit 1
+          fi
+          echo "value=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Helm
+        if: >-
+          steps.current.outputs.app-version != steps.app-version.outputs.value &&
+          inputs.product == 'workbench'
+        uses: azure/setup-helm@dda3372f752e03dde6b3237bc9431cdc2f7a02a2  # v5.0.0
+        with:
+          version: ${{ steps.helm-version.outputs.value }}
+
+      - name: Refresh Workbench snapshot baselines
+        if: >-
+          steps.current.outputs.app-version != steps.app-version.outputs.value &&
+          inputs.product == 'workbench'
+        run: |
+          helm repo add rstudio https://helm.rstudio.com
+          just snapshot-rsw
+          just snapshot-rsw-lock
+
       - name: Create Pull Request
         if: steps.current.outputs.app-version != steps.app-version.outputs.value
         uses: peter-evans/create-pull-request@5f6978faf089d4d20b00c7766989d076bb2fc7f1  # v8.1.1
