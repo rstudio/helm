@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.24.3
+
+- Bump Workbench version to 2026.12.1
+
 ## 0.24.2
 
 - Bump Workbench version to 2026.12.0
